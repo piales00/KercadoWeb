@@ -72,6 +72,18 @@ Al terminar la lectura de este manual, el usuario podrá instalar Kercado en un 
 | Ver todos los pedidos del condominio | No | No | Sí |
 | Crear, editar y eliminar categorías | No | No | Sí |
 
+```mermaid
+flowchart LR
+    V(["Visitante"]) -->|"registro.php · Crear Cuenta"| P["Cuenta Pendiente"]
+    P -->|"la administración pulsa Activar"| R(["Residente activo"])
+    R -->|"compra"| C["Carrito · Mis compras"]
+    R -->|"vende"| VE["Publicar · Mis ventas · Mis publicaciones"]
+    A(["Administración (rol admin)"]) --> AD["admin.php: Residentes · Publicaciones · Pedidos · Categorías"]
+    R -. "admin.php → 403" .-> AD
+```
+
+*Figura 1. Roles y recorrido de una cuenta*
+
 El acceso a las páginas privadas se controla en el servidor: `panel.php`, `publicar.php` y `carrito.php` empiezan con `exigirSesion()`, y `admin.php` con `exigirAdmin()`. Una cuenta en estado `Pendiente` o `Inactivo` no puede iniciar sesión, y si la administración desactiva a un residente conectado, este pierde el acceso en su siguiente clic, porque `sesionActual()` vuelve a leer su estado de la base en cada petición.
 
 ### 3.2 Estructura principal de archivos
@@ -111,6 +123,20 @@ El acceso a las páginas privadas se controla en el servidor: `panel.php`, `publ
 | `detalle_pedido` | Líneas del pedido con título y precio copiados al comprar | N → 1 `pedido`; N → 1 `publicacion` (opcional) |
 | `pago` | Método de pago acordado, monto y estado del pago | 1 → 1 `pedido` |
 
+```mermaid
+erDiagram
+    CATEGORIA ||--o{ PUBLICACION : clasifica
+    RESIDENTE ||--o{ PUBLICACION : vende
+    PUBLICACION ||--o{ IMAGEN_PUBLICACION : tiene
+    RESIDENTE ||--o{ PEDIDO : "compra (idComprador)"
+    RESIDENTE ||--o{ PEDIDO : "recibe (idVendedor)"
+    PEDIDO ||--|{ DETALLE_PEDIDO : contiene
+    PUBLICACION |o--o{ DETALLE_PEDIDO : "aparece en"
+    PEDIDO ||--|| PAGO : "se paga con"
+```
+
+*Figura 2. Diagrama entidad-relación (el detalle de cada campo está en el Anexo A)*
+
 Decisiones de diseño:
 
 - Las imágenes tienen su propia tabla porque una publicación puede tener varias.
@@ -128,6 +154,18 @@ Decisiones de diseño:
 
 Ninguna página escribe SQL: todas llaman a funciones de `app/almacen.php` como `listarPublicaciones()`, `registrarPedidos()` o `cambiarEstadoPedido()`.
 
+```mermaid
+flowchart TB
+    N["Navegador"] -- "GET / POST" --> PG["Página .php: procesa el formulario, avisa y redirige"]
+    PG --> FN["app/funciones.php: sesión, csrf, e(), exigirSesion()"]
+    PG --> AL["app/almacen.php: única con SQL"]
+    AL --> CO["app/conexion.php: PDO"] --> BD[("MySQL / MariaDB")]
+    PG --> PL["app/plantilla.php: cabecera, menú, pie, chat"]
+    PL -- "HTML" --> N
+```
+
+*Figura 3. Capas de la aplicación y recorrido de una petición*
+
 ## 4. Instalación
 
 ### 4.1 Instalación local con XAMPP en Windows
@@ -139,10 +177,10 @@ Ninguna página escribe SQL: todas llaman a funciones de `app/almacen.php` como 
 3. Copiar la carpeta completa del proyecto a `C:\xampp\htdocs\kercado`. Dentro deben quedar directamente `index.php`, `app\`, `sql\`, `uploads\`, `css\`, `js\` y `assets\`.
    `[CAPTURA: Explorador de Windows en C:\xampp\htdocs\kercado mostrando index.php y las carpetas app, sql, uploads, css, js y assets]`
 4. Abrir `http://localhost/phpmyadmin/`, pulsar **Nueva** en el panel izquierdo, escribir `kercado` como nombre de la base, elegir el cotejamiento `utf8mb4_unicode_ci` y pulsar **Crear**.
-   `[CAPTURA: phpMyAdmin, pantalla "Crear base de datos" con el nombre kercado y el cotejamiento utf8mb4_unicode_ci seleccionado]`
+   ![phpMyAdmin, pantalla "Crear base de datos" con el nombre kercado y el cotejamiento utf8mb4_unicode_ci seleccionado](docs/capturas/47-pma-crear-base.png)
 5. Con la base `kercado` seleccionada, abrir la pestaña **Importar**, elegir el archivo `C:\xampp\htdocs\kercado\sql\kercado.sql` y pulsar **Importar**. Al terminar deben aparecer las siete tablas: `categoria`, `detalle_pedido`, `imagen_publicacion`, `pago`, `pedido`, `publicacion` y `residente`.
-   `[CAPTURA: phpMyAdmin con el mensaje de importación exitosa y las siete tablas listadas en el panel izquierdo]`
-6. Comprobar que `app/config.php` tiene los valores de XAMPP (vienen así por defecto):
+   ![phpMyAdmin con el mensaje de importación exitosa y las siete tablas listadas en el panel izquierdo](docs/capturas/48-pma-importado.png)
+6. Copiar `app/config.example.php` con el nombre `app/config.php` (este archivo no se sube al repositorio porque en el hosting lleva la contraseña real). La copia ya trae los valores de XAMPP:
 
    ```php
    define("BD_SERVIDOR", "localhost");
@@ -153,11 +191,21 @@ Ninguna página escribe SQL: todas llaman a funciones de `app/almacen.php` como 
    ```
 
 7. Abrir `http://localhost/kercado/` en el navegador. Debe verse la página de inicio con el logotipo de Kercado, el menú y los productos recientes del condominio.
-   `[CAPTURA: navegador en http://localhost/kercado/ con la página de inicio, el menú y los productos recientes]`
+   ![navegador en http://localhost/kercado/ con la página de inicio, el menú y los productos recientes](docs/capturas/01-inicio-visitante.png)
 
 > Para devolver todos los datos a su estado inicial basta con importar de nuevo `sql/kercado.sql`: el script elimina y vuelve a crear las siete tablas.
 
 ### 4.2 Despliegue en InfinityFree
+
+```mermaid
+flowchart LR
+    D["Equipo de desarrollo (XAMPP)"] -- "FTP con FileZilla: archivos a htdocs/" --> W["InfinityFree: Apache + PHP 8"]
+    D -- "phpMyAdmin: importar sql/kercado.sql" --> M[("MySQL if0_XXXXXXXX_kercado")]
+    U["Vecinos (navegador)"] -- "HTTPS" --> W
+    W -- "PDO · sqlXXX.infinityfree.com" --> M
+```
+
+*Figura 4. Esquema de despliegue*
 
 | Configuración | Valor |
 |---|---|
@@ -204,74 +252,74 @@ El visitante es cualquier persona que entra al sitio sin iniciar sesión. Puede 
 ### 5.1 Explorar el catálogo
 
 1. Entrar a la página de inicio. Se muestran los productos más recientes y las categorías del condominio.
-   `[CAPTURA: página de inicio sin sesión, con el botón "Ingresar" en la cabecera y los productos recientes]`
+   ![página de inicio sin sesión, con el botón "Ingresar" en la cabecera y los productos recientes](docs/capturas/01-inicio-visitante.png)
 2. Pulsar **Catálogo** en el menú, o escribir una palabra en el buscador de la cabecera (por ejemplo, "torta") y pulsar buscar. El catálogo muestra solo los productos activos cuyo título, descripción o categoría contienen esa palabra.
-   `[CAPTURA: catalogo.php?q=torta mostrando las tortas encontradas y el texto buscado todavía escrito en el buscador]`
+   ![catalogo.php?q=torta mostrando las tortas encontradas y el texto buscado todavía escrito en el buscador](docs/capturas/02-buscar-torta.png)
 
 ### 5.2 Usar los filtros
 
-1. En el catálogo, elegir una **categoría** (Comida preparada, Postres, Panadería, Bebidas o Abarrotes).
-2. Escribir un **precio mínimo** y un **precio máximo** en soles.
-3. Elegir el **orden**: más recientes, precio de menor a mayor o precio de mayor a menor.
-4. Aplicar los filtros. La dirección de la página cambia (por ejemplo, `catalogo.php?categoria=postres&min=10&max=30&orden=precio-asc`), por lo que el resultado se puede compartir copiando el enlace. Si ningún producto cumple los filtros, se muestra un mensaje indicándolo.
-   `[CAPTURA: catálogo filtrado por Postres, entre S/ 10 y S/ 30, ordenado por precio ascendente, con la URL visible en la barra del navegador]`
-   `[CAPTURA: catálogo con filtros que no devuelven resultados, mostrando el mensaje de que no hay productos]`
+1. En el catálogo, elegir una **Categoría** en la columna lateral (Comida preparada, Postres, Panadería, Bebidas o Abarrotes).
+2. Escribir un precio en **Desde (S/)** y otro en **Hasta (S/)**. Si el mínimo es mayor que el máximo, o un precio es negativo, aparece el error debajo del campo y ese filtro no se aplica.
+3. Elegir **Ordenar por**: más recientes, precio de menor a mayor o precio de mayor a menor.
+4. Pulsar **Aplicar filtros**. La dirección de la página cambia (por ejemplo, `catalogo.php?categoria=postres&min=10&max=30&orden=precio-asc`), por lo que el resultado se puede compartir copiando el enlace. Si ningún producto cumple los filtros, se muestra un mensaje indicándolo.
+   ![catálogo filtrado por Postres, entre S/ 10 y S/ 30, ordenado por precio ascendente, con la URL visible en la barra del navegador](docs/capturas/03-catalogo-filtros.png)
+   ![catálogo con filtros que no devuelven resultados, mostrando el mensaje de que no hay productos](docs/capturas/04-catalogo-sin-resultados.png)
 
 ### 5.3 Ver la ficha de un producto
 
 1. Pulsar sobre cualquier tarjeta del catálogo. Se abre `producto.php?id=...` con la fotografía, el título, la descripción, el precio, el stock disponible, el horario de entrega acordado por el vendedor, la categoría y el nombre y la torre del vecino que lo vende.
-   `[CAPTURA: ficha de la Torta de Chocolate Casera con foto, precio S/ 24.00, stock, horario y datos de María Torres como vendedora]`
+   ![ficha de la Torta de Chocolate Casera con foto, precio S/ 24.00, stock, horario y datos de María Torres como vendedora](docs/capturas/05-ficha-producto.png)
 2. Si el visitante pulsa **Agregar al carrito** sin haber iniciado sesión, el sistema lo lleva a la página de ingreso y, después de ingresar, lo devuelve a la ficha.
-   `[CAPTURA: registro.php mostrando el aviso de que debe ingresar para continuar, después de intentar agregar al carrito sin sesión]`
+   ![registro.php mostrando el aviso de que debe ingresar para continuar, después de intentar agregar al carrito sin sesión](docs/capturas/06-agregar-sin-sesion.png)
 
 ## 6. Manual del residente
 
 ### 6.1 Registrarse y quedar pendiente de validación
 
-1. Pulsar **Registro** en el menú. La página muestra dos formularios: "Ingresar" y "Crear cuenta".
-2. En "Crear cuenta", completar nombres, apellidos, correo, teléfono (9 dígitos), torre (A, B, C o D), número de departamento, contraseña, confirmación de la contraseña y aceptar los términos.
-3. Pulsar **Crear cuenta**. Si algún campo es incorrecto, el error aparece debajo de ese campo y se conservan los datos ya escritos.
-   `[CAPTURA: formulario de registro con errores debajo del teléfono y de la confirmación de contraseña, y el resto de datos conservados]`
+1. Pulsar **Registro** en el menú. La página muestra dos formularios: **Iniciar Sesión** ("¿Ya tienes cuenta?") y, debajo, el **Formulario de Registro**.
+2. En el Formulario de Registro, completar **Nombres**, **Apellidos**, **Correo electrónico**, **Celular** (9 dígitos y empieza con 9), **Torre** (A, B, C o D), **Número de departamento** (del 101 al 1204), **Contraseña** (8 caracteres o más, con letras y números), **Repetir Contraseña** y aceptar el reglamento.
+3. Pulsar **Crear Cuenta**. Si algún campo es incorrecto, el error aparece debajo de ese campo y se conservan los datos ya escritos.
+   ![formulario de registro con errores debajo del teléfono y de la confirmación de contraseña, y el resto de datos conservados](docs/capturas/07-registro-errores.png)
 4. Si los datos son válidos, el sistema registra la solicitud en estado **Pendiente** y muestra un aviso: la cuenta debe ser validada por la administración del condominio antes de poder ingresar. Esto evita que personas ajenas al condominio compren o vendan.
-   `[CAPTURA: aviso de solicitud registrada indicando que la administración debe validar la cuenta]`
+   ![aviso de solicitud registrada indicando que la administración debe validar la cuenta](docs/capturas/08-registro-pendiente.png)
 5. Si se intenta ingresar con una cuenta pendiente (por ejemplo, `sofia.mendoza@kercado.pe`), el sistema muestra un mensaje específico de cuenta pendiente de validación.
-   `[CAPTURA: intento de ingreso con sofia.mendoza@kercado.pe mostrando el mensaje de cuenta pendiente]`
+   ![intento de ingreso con sofia.mendoza@kercado.pe mostrando el mensaje de cuenta pendiente](docs/capturas/09-ingreso-pendiente.png)
 
 ### 6.2 Ingresar y recordar el correo
 
 1. En el formulario "Ingresar", escribir el correo y la contraseña.
-2. Marcar **Recordar mi correo** si se desea que el correo aparezca escrito la próxima vez. Solo se guarda el correo, durante 30 días, en una cookie; la contraseña nunca se guarda.
-3. Pulsar **Ingresar**. La cabecera cambia a "Hola, Carmen" con un botón **Salir**, y aparece el enlace **Mi panel**.
-   `[CAPTURA: formulario de ingreso con el correo de Carmen escrito y la casilla "Recordar mi correo" marcada]`
-   `[CAPTURA: cabecera con sesión iniciada mostrando "Hola, Carmen", el botón Salir y el contador del carrito]`
-4. Si la contraseña es incorrecta, el sistema muestra un mensaje general de datos incorrectos, sin indicar si el error está en el correo o en la contraseña.
-   `[CAPTURA: mensaje de datos incorrectos tras ingresar una contraseña equivocada]`
+2. Marcar **Recordar mi correo en este equipo** si se desea que el correo aparezca escrito la próxima vez. Solo se guarda el correo, durante 30 días, en una cookie; la contraseña nunca se guarda.
+3. Pulsar **Ingresar**. Aparece el aviso "hola, Carmen, qué bueno verte de nuevo" y la cabecera cambia a "Hola, Carmen" con un botón **Salir**.
+   ![formulario de ingreso con el correo de Carmen escrito y la casilla "Recordar mi correo en este equipo" marcada](docs/capturas/11-ingreso-recordar.png)
+   ![cabecera con sesión iniciada mostrando "Hola, Carmen", el botón Salir y el contador del carrito](docs/capturas/13-cabecera-con-sesion.png)
+4. Si la contraseña es incorrecta, el sistema muestra "el correo o la contraseña no coinciden", sin indicar cuál de los dos está mal. Una cuenta pendiente recibe "tu cuenta todavía está pendiente, la administración tiene que validarla" y una inactiva, "tu cuenta está inactiva, consulta con la administración".
+   ![mensaje de datos incorrectos tras ingresar una contraseña equivocada](docs/capturas/10-ingreso-incorrecto.png)
 
 ### 6.3 Agregar productos al carrito
 
-1. Abrir la ficha de un producto, elegir la cantidad (no puede superar el stock) y pulsar **Agregar al carrito**.
+1. Abrir la ficha de un producto, elegir la cantidad con los botones **−** y **+** (no puede superar el stock) y pulsar **Agregar al carrito**. Si el producto no tiene stock, el botón dice **Agotado** y está deshabilitado.
 2. Aparece un aviso de confirmación y el contador del carrito en la cabecera aumenta.
-   `[CAPTURA: ficha de producto con el aviso "agregado al carrito" y el contador de la cabecera actualizado]`
-3. Un residente no puede agregar sus propios productos, ni productos sin stock o dados de baja: en esos casos el sistema muestra un aviso explicando el motivo.
-   `[CAPTURA: aviso que impide a María Torres agregar su propia torta al carrito]`
+   ![ficha de producto con el aviso "agregado al carrito" y el contador de la cabecera actualizado](docs/capturas/12-agregado-al-carrito.png)
+3. Un residente no puede agregar sus propios productos: en la ficha de su propia publicación, en lugar del botón aparece el texto "Esta es tu publicación" con un enlace a sus publicaciones. Tampoco se pueden agregar productos sin stock (el botón dice Agotado) ni dados de baja.
+   ![aviso que impide a María Torres agregar su propia torta al carrito](docs/capturas/50-producto-propio.png)
 
 ### 6.4 Revisar el carrito por vendedor
 
 1. Pulsar **Carrito** en el menú. Los productos aparecen **agrupados por vendedor**, con el nombre y la unidad de cada vecino, el subtotal de cada línea y el total por vendedor.
-   `[CAPTURA: carrito de Carmen con productos de dos vendedores distintos, cada grupo con su total]`
-2. Para cambiar una cantidad, modificar el número y pulsar **Actualizar**. Con cantidad 0 la línea se elimina.
-3. Para quitar un producto, pulsar el botón de quitar de esa línea. Para vaciar todo el carrito, pulsar **Vaciar carrito** y confirmar en el cuadro de diálogo.
-   `[CAPTURA: cuadro de diálogo de confirmación para vaciar el carrito]`
+   ![carrito de Carmen con productos de dos vendedores distintos, cada grupo con su total](docs/capturas/14-carrito-dos-vendedores.png)
+2. Para cambiar una cantidad, pulsar **−** o **+** en la línea; el carrito se actualiza solo. También se puede escribir el número y pulsar Enter.
+3. Para quitar un producto, pulsar **Quitar** en esa línea y confirmar. Para vaciar todo el carrito, pulsar **Vaciar carrito** y confirmar en el cuadro de diálogo.
+   ![cuadro de diálogo de confirmación para vaciar el carrito](docs/capturas/15-dialogo-vaciar.png)
 
 Los precios y el stock se leen siempre de la base de datos, nunca de lo que envía el navegador, por lo que no es posible alterar un precio desde el formulario.
 
 ### 6.5 Confirmar el pedido y elegir el método de pago
 
 1. En el carrito, elegir el **método de pago acordado**: Efectivo contra entrega, Yape o Plin.
-2. Pulsar **Confirmar pedido** y aceptar en el cuadro de confirmación.
-3. El sistema crea **un pedido por cada vendedor**, cada uno con su propio código (por ejemplo, `KC-0135` y `KC-0136`), descuenta el stock y vacía el carrito. Todo ocurre en una transacción: si un producto se quedó sin stock en ese momento, no se registra ningún pedido y el carrito queda como estaba.
-   `[CAPTURA: carrito con el método de pago Yape seleccionado antes de confirmar]`
-   `[CAPTURA: aviso de pedidos registrados mostrando los dos códigos KC-XXXX generados]`
+2. Pulsar **Confirmar pedido**. Si no se eligió un método de pago, aparece el error debajo de la lista.
+3. El sistema crea **un pedido por cada vendedor**, cada uno con su propio código (por ejemplo, `KC-0135` y `KC-0136`), descuenta el stock, vacía el carrito y lleva a **Mis compras** con el aviso "registramos tus 2 pedidos, uno por cada vendedor". Todo ocurre en una transacción: si un producto se quedó sin stock en ese momento, no se registra ningún pedido y el carrito queda como estaba.
+   ![carrito con el método de pago Yape seleccionado antes de confirmar](docs/capturas/16-metodo-yape.png)
+   ![aviso de pedidos registrados mostrando los dos códigos KC-XXXX generados](docs/capturas/17-pedidos-registrados.png)
 
 > **Importante:** confirmar un pedido **no es un cobro**. Kercado no procesa pagos ni realiza entregas. El método elegido solo queda registrado para que comprador y vendedor sepan cómo van a pagar; el pago se hace directamente entre vecinos al momento de la entrega, y la entrega la coordina el vendedor dentro del condominio.
 
@@ -279,81 +327,85 @@ Los precios y el stock se leen siempre de la base de datos, nunca de lo que env�
 
 1. Entrar a **Mi panel** y abrir la pestaña **Mis compras** (`panel.php?pestana=compras`).
 2. Cada pedido muestra su código, fecha y hora, vendedor y su unidad, productos con cantidad y precio pactado, total, método de pago, estado del pedido y estado del pago.
-   `[CAPTURA: pestaña Mis compras con los pedidos recién creados en estado Pendiente y pago Por pagar]`
+   ![pestaña Mis compras con los pedidos recién creados en estado Pendiente y pago Por pagar](docs/capturas/18-mis-compras.png)
 
 ### 6.7 Publicar un producto con foto
 
 1. Desde **Mi panel**, pulsar **Publicar producto** (o abrir `publicar.php`).
-2. Completar título, descripción, precio en soles, stock, horario de entrega (por ejemplo, "Lunes a viernes, 6 a 9 p. m.") y categoría.
-3. Elegir una fotografía en formato JPG, PNG o WEBP de hasta 2 MB.
-   `[CAPTURA: formulario de publicar producto completo, con la fotografía elegida]`
-4. Pulsar **Publicar**. Si la foto no cumple el formato o el tamaño, o algún campo es inválido, el error aparece debajo del campo. Si todo es correcto, el producto queda en estado **Activa** y aparece en el catálogo.
-   `[CAPTURA: error debajo del campo de imagen al intentar subir un archivo no permitido o mayor a 2 MB]`
-   `[CAPTURA: catálogo mostrando el producto recién publicado con su fotografía]`
+2. Completar **Nombre del producto** (3 a 80 caracteres), **Descripción** (10 a 500), **Precio en soles** (mayor a 0 y hasta S/ 9 999), **Unidades disponibles** (1 a 999), **Horario de entrega** (por ejemplo, "Lunes a viernes, 6 a 9 p. m.") y **Categoría**.
+3. En **Foto del producto**, elegir una imagen JPG, PNG o WEBP de hasta 2 MB. La foto es obligatoria y se ve en la vista previa antes de publicar.
+   ![formulario de publicar producto completo, con la fotografía elegida](docs/capturas/20-publicar-formulario.png)
+4. Pulsar **Publicar producto**. Si la foto no cumple el formato o el tamaño, o algún campo es inválido, el error aparece debajo del campo. Si todo es correcto, el producto queda en estado **Activa**, el sitio abre su ficha y ya aparece en el catálogo. Si el servidor rechaza el formulario, la foto hay que elegirla otra vez, porque el navegador no permite rellenar un campo de archivo.
+   ![error debajo del campo de imagen al intentar subir un archivo no permitido o mayor a 2 MB](docs/capturas/19-publicar-error-imagen.png)
+   ![catálogo mostrando el producto recién publicado con su fotografía](docs/capturas/21-catalogo-producto-publicado.png)
 
 ### 6.8 Mis ventas y cambio de estado del pedido
 
 1. Ingresar como vendedor (por ejemplo, `maria.torres@kercado.pe`) y abrir **Mi panel**, pestaña **Mis ventas** (`panel.php?pestana=ventas`).
 2. Cada pedido recibido muestra el código, el comprador con su torre y departamento, los productos, el total, el método de pago acordado y el estado actual.
-   `[CAPTURA: pestaña Mis ventas de María Torres con un pedido Pendiente de Carmen Rojas]`
-3. Elegir el siguiente estado en la lista (solo aparecen los estados permitidos desde el actual) y pulsar **Actualizar estado**.
-4. Para **cancelar** un pedido es obligatorio escribir el motivo. Al cancelar, el stock vuelve al producto y el pago queda **Anulado**.
+   ![pestaña Mis ventas de María Torres con un pedido Pendiente de Carmen Rojas](docs/capturas/22-mis-ventas-pendiente.png)
+3. Elegir el siguiente estado en la lista (solo aparecen los estados permitidos desde el actual) y pulsar **Guardar**.
+4. Para **cancelar** un pedido es obligatorio escribir el motivo en el campo **Motivo si lo cancelas**, que aparece al elegir Cancelado. Al cancelar, el stock vuelve al producto y el pago queda **Anulado**.
 5. Al marcar el pedido como **Entregado**, el pago pasa a **Pagado**, porque el pago se realiza al momento de la entrega.
-   `[CAPTURA: pedido cambiado a Aceptado con el aviso de estado actualizado]`
-   `[CAPTURA: intento de cancelar sin motivo mostrando el error, y luego cancelación con motivo escrito]`
-   `[CAPTURA: pedido Entregado con el pago en estado Pagado]`
+   ![pedido cambiado a Aceptado con el aviso de estado actualizado](docs/capturas/23-pedido-aceptado.png)
+   ![intento de cancelar sin motivo mostrando el error, y luego cancelación con motivo escrito](docs/capturas/24-cancelar-sin-motivo.png)
+
+![intento de cancelar sin motivo mostrando el error, y luego cancelación con motivo escrito](docs/capturas/25-cancelar-con-motivo.png)
+
+![intento de cancelar sin motivo mostrando el error, y luego cancelación con motivo escrito](docs/capturas/26-pedido-cancelado.png)
+   ![pedido Entregado con el pago en estado Pagado](docs/capturas/27-pedido-entregado.png)
 
 ### 6.9 Dar de baja una publicación
 
 1. En **Mi panel**, pestaña **Mis publicaciones**, ubicar el producto.
 2. Pulsar **Dar de baja** y confirmar en el cuadro de diálogo.
 3. La publicación pasa a estado **Baja** y deja de mostrarse en el catálogo. Los pedidos anteriores conservan el título y el precio pactado.
-   `[CAPTURA: diálogo de confirmación para dar de baja una publicación]`
-   `[CAPTURA: pestaña Mis publicaciones con el producto en estado Baja]`
+   ![diálogo de confirmación para dar de baja una publicación](docs/capturas/28-dialogo-baja.png)
+   ![pestaña Mis publicaciones con el producto en estado Baja](docs/capturas/29-publicacion-de-baja.png)
 
 ### 6.10 Salir
 
 1. Pulsar **Salir** en la cabecera.
 2. El sistema cierra la sesión, borra la cookie de sesión, muestra el aviso "cerraste tu sesión" y vuelve al inicio. El botón de la cabecera vuelve a decir **Ingresar**.
-   `[CAPTURA: página de inicio después de salir, con el aviso de sesión cerrada y el botón Ingresar]`
+   ![página de inicio después de salir, con el aviso de sesión cerrada y el botón Ingresar](docs/capturas/30-sesion-cerrada.png)
 
 ## 7. Manual de la administración
 
 La administración del condominio ingresa con una cuenta de rol `admin` (`administracion@kercado.pe`). Al ingresar aparece en el menú el enlace **Administración**, que abre `admin.php` con cuatro pestañas.
-`[CAPTURA: menú con el enlace Administración visible y la página admin.php con sus cuatro pestañas]`
+![menú con el enlace Administración visible y la página admin.php con sus cuatro pestañas](docs/capturas/32-admin-panel.png)
 
 Si un residente sin rol de administración intenta abrir `admin.php` directamente, el sistema responde con una página de acceso denegado.
-`[CAPTURA: página de acceso denegado al abrir admin.php con la cuenta de Carmen Rojas]`
+![página de acceso denegado al abrir admin.php con la cuenta de Carmen Rojas](docs/capturas/31-admin-403.png)
 
 ### 7.1 Validar residentes
 
 1. Abrir la pestaña **Residentes** (`admin.php?pestana=residentes`). Se listan los residentes con su unidad, correo, fecha de registro y estado; se pueden filtrar los pendientes.
-2. Para validar una solicitud, cambiar su estado de **Pendiente** a **Activo**. Desde ese momento el residente puede ingresar.
-3. Para retirar el acceso a un residente, cambiar su estado a **Inactivo**. Si estaba conectado, pierde el acceso en su siguiente clic. La administración no puede desactivar su propia cuenta.
-   `[CAPTURA: pestaña Residentes con Sofía Mendoza en estado Pendiente]`
-   `[CAPTURA: Sofía Mendoza ya en estado Activo con el aviso de cambio realizado]`
+2. Para validar una solicitud, pulsar **Activar** en la fila del residente Pendiente. Desde ese momento puede ingresar. Con **Mostrar cuentas** y **Filtrar** se ven solo las cuentas de un estado.
+3. Para retirar el acceso a un residente, pulsar **Desactivar** y confirmar; su estado pasa a **Inactivo**. Si estaba conectado, pierde el acceso en su siguiente clic. La administración no puede desactivar su propia cuenta.
+   ![pestaña Residentes con Sofía Mendoza en estado Pendiente](docs/capturas/33-residentes-pendientes.png)
+   ![Sofía Mendoza ya en estado Activo con el aviso de cambio realizado](docs/capturas/34-sofia-activa.png)
 
 ### 7.2 Moderar publicaciones
 
 1. Abrir la pestaña **Publicaciones**. Se listan todas las publicaciones del condominio en cualquier estado, con su vendedor.
-2. Cambiar el estado según corresponda: **Activa** (visible en el catálogo), **Observada** (retirada del catálogo mientras el vendedor corrige algo) o **Baja** (retirada).
-   `[CAPTURA: pestaña Publicaciones con una publicación cambiada a Observada]`
-   `[CAPTURA: catálogo donde ya no aparece la publicación observada]`
+2. Pulsar el botón del estado que corresponda: **Activar** (visible en el catálogo), **Observar** (retirada del catálogo mientras el vendedor corrige algo) o **Dar de baja** (retirada; pide confirmación).
+   ![pestaña Publicaciones con una publicación cambiada a Observada](docs/capturas/35-publicacion-observada.png)
+   ![catálogo donde ya no aparece la publicación observada](docs/capturas/36-catalogo-sin-observada.png)
 
 ### 7.3 Supervisar pedidos
 
 1. Abrir la pestaña **Pedidos**. Se listan todos los pedidos del condominio con código, fecha, comprador, vendedor, total, método de pago y estados.
 2. Esta vista es de consulta: el estado de cada pedido lo cambia solo su vendedor, porque es quien coordina la entrega.
-   `[CAPTURA: pestaña Pedidos de la administración con la lista completa de pedidos]`
+   ![pestaña Pedidos de la administración con la lista completa de pedidos](docs/capturas/37-admin-pedidos.png)
 
 ### 7.4 Categorías
 
 1. Abrir la pestaña **Categorías**.
-2. Para crear una, escribir el identificador (en minúsculas y sin espacios, por ejemplo `limpieza`; es el que aparece en la URL del catálogo), el nombre y la descripción, y pulsar **Guardar**.
-3. Para editar, modificar el nombre o la descripción de una categoría existente y guardar.
+2. Para crear una, escribir el **Código** (en minúsculas, sin tildes ni espacios, con guiones, por ejemplo `limpieza`; es el que aparece en la URL del catálogo), el **Nombre** y la **Descripción**, y pulsar **Crear categoría**.
+3. Para editar, modificar el nombre o la descripción en la fila de la categoría y pulsar **Guardar**.
 4. Para eliminar, pulsar **Eliminar** y confirmar. Las publicaciones de esa categoría no se borran: quedan sin categoría.
-   `[CAPTURA: pestaña Categorías con la categoría nueva "Limpieza" creada]`
-   `[CAPTURA: diálogo de confirmación para eliminar una categoría]`
+   ![pestaña Categorías con la categoría nueva "Limpieza" creada](docs/capturas/38-categoria-creada.png)
+   ![diálogo de confirmación para eliminar una categoría](docs/capturas/39-dialogo-eliminar-categoria.png)
 
 ## 8. Estados del pedido y del pago
 
@@ -369,11 +421,20 @@ Si un residente sin rol de administración intenta abrir `admin.php` directament
 
 ### 8.2 Transiciones permitidas
 
+```mermaid
+stateDiagram-v2
+    [*] --> Pendiente : el comprador confirma
+    Pendiente --> Aceptado
+    Pendiente --> Cancelado : con motivo
+    Aceptado --> EnPreparacion
+    Aceptado --> Cancelado : con motivo
+    EnPreparacion --> Entregado
+    Entregado --> [*]
+    Cancelado --> [*]
+    state "En preparación" as EnPreparacion
 ```
-Pendiente ──► Aceptado ──► En preparación ──► Entregado
-    │             │
-    └─────────────┴──► Cancelado (con motivo)
-```
+
+*Figura 5. Estados del pedido*
 
 | Estado actual | Puede pasar a |
 |---|---|
@@ -393,6 +454,25 @@ Pendiente ──► Aceptado ──► En preparación ──► Entregado
 
 El estado del pago solo refleja lo que acordaron los vecinos: Kercado no recibe ni transfiere dinero.
 
+### 8.4 Qué pasa al confirmar un pedido
+
+```mermaid
+sequenceDiagram
+    participant C as Carmen (compradora)
+    participant K as Kercado
+    participant M as María (vendedora)
+    C->>K: Confirmar pedido con Yape
+    K->>K: comprueba stock y crea un pedido por vendedor
+    K-->>C: aviso con el código KC-0135, en Mis compras
+    M->>K: abre Mis ventas, ve KC-0135 Pendiente
+    M->>K: Aceptado → En preparación
+    M-->>C: entrega el producto en su departamento
+    C-->>M: paga con Yape al recibir
+    M->>K: Entregado (el pago pasa a Pagado)
+```
+
+*Figura 6. Recorrido de un pedido entre dos vecinos*
+
 ## 9. Actividades de prueba con evidencias
 
 | Actividad | Evidencia solicitada |
@@ -407,7 +487,7 @@ El estado del pago solo refleja lo que acordaron los vecinos: Kercado no recibe 
 | H. Publicación | Publicar un producto con foto propia, verlo en el catálogo y luego darlo de baja |
 | I. Seguridad | Intentar abrir `admin.php` como residente y abrir `app/config.php` desde el navegador; mostrar y explicar ambos bloqueos |
 
-`[CAPTURA: una por cada actividad A a I, con la evidencia descrita en la tabla]`
+Las capturas de las secciones 4 a 7 de este manual sirven de evidencia de cada actividad: A (sección 4.1), B (5.1 y 5.2), C (6.1), D (7.1), E (6.4 y 6.5), F (6.8), G (6.3, 6.8 y la tabla `publicacion` en phpMyAdmin), H (6.7 y 6.9) e I (sección 7 y sección 10).
 
 ## 10. Seguridad
 
@@ -443,7 +523,7 @@ Limitaciones conocidas: el sistema no verifica que el correo exista realmente (l
 | No se ven las fotografías | Revisar que el archivo exista en `uploads/` o `assets/` y que la ruta de `imagen_publicacion` coincida |
 | No se puede confirmar el pedido | Verificar que la sesión siga activa, que se eligió un método de pago y que hay stock de todos los productos |
 | Un producto desapareció del carrito | El vendedor lo dio de baja o la administración lo observó; el carrito retira solo esas líneas |
-| "Solicitud no válida" al enviar un formulario | La sesión expiró y el token CSRF ya no coincide; recargar la página y volver a enviar |
+| "No pudimos procesar el formulario" al enviar | La sesión expiró y el token de seguridad ya no coincide; volver atrás, recargar la página y enviar otra vez |
 | Acceso denegado en Administración | Ingresar con una cuenta de rol admin y estado Activo |
 | Quiero volver los datos al inicio | Importar de nuevo `sql/kercado.sql` en phpMyAdmin |
 
@@ -552,3 +632,7 @@ Todas las cuentas de ejemplo usan la contraseña `Kercado2026`, guardada en la b
 | `administracion@kercado.pe` | admin | Activo | Administración del condominio |
 
 Los datos de ejemplo incluyen además 13 residentes activos, 5 categorías, 14 publicaciones con sus imágenes y pedidos de muestra con su detalle y su pago. Estas cuentas existen solo para la demostración; en un despliegue real deben cambiarse las contraseñas o eliminarse las cuentas de ejemplo.
+
+## Anexo C. Script SQL y código fuente
+
+Como en el manual de referencia, el script completo de instalación (`sql/kercado.sql`) y el código fuente PHP de la aplicación se transcriben en el archivo **`MANUAL-ANEXO-CODIGO.md`**, organizado por finalidad: configuración y conexión, funciones y plantilla, capa de datos, páginas del sitio y administración. Los valores de conexión de `app/config.php` se muestran con los datos de XAMPP y sin ninguna contraseña real.
