@@ -13,7 +13,7 @@
 - Francys Diego Yareta Cortez
 - Luis Alberto Huánuco Jiménez
 
-**Dirección del sitio publicado:** por definir en InfinityFree
+**Dirección del sitio publicado:** https://kercado.infinityfreeapp.com/
 
 | Ficha | Descripción |
 |---|---|
@@ -22,7 +22,7 @@
 | Tecnologías | PHP 8, MySQL/MariaDB (PDO), HTML5, CSS3, JavaScript nativo y sesiones de PHP |
 | Usuarios | Visitante, residente (comprador y vendedor con una sola cuenta) y administración del condominio |
 | Entorno local | XAMPP en Windows (`http://localhost/kercado/`) |
-| Entorno de despliegue | InfinityFree (dirección por definir) |
+| Entorno de despliegue | InfinityFree, `https://kercado.infinityfreeapp.com/` |
 | Base de datos | `kercado`, siete tablas, script `sql/kercado.sql` |
 | Alcance | Registra ofertas, pedidos y el método de pago acordado. **No cobra dinero ni realiza entregas.** |
 
@@ -171,11 +171,8 @@ flowchart TB
 ### 4.1 Instalación local con XAMPP en Windows
 
 1. Descargar XAMPP para Windows con PHP 8 desde el sitio oficial de Apache Friends e instalarlo en la ruta por defecto `C:\xampp`, dejando marcados los componentes Apache, MySQL, PHP y phpMyAdmin.
-   `[CAPTURA: asistente de instalación de XAMPP con los componentes Apache, MySQL, PHP y phpMyAdmin marcados]`
 2. Abrir el **XAMPP Control Panel** y pulsar **Start** en Apache y en MySQL. Ambos módulos deben quedar resaltados en verde y mostrar sus puertos (80 y 443 para Apache, 3306 para MySQL).
-   `[CAPTURA: XAMPP Control Panel con Apache y MySQL en verde y sus puertos visibles]`
 3. Copiar la carpeta completa del proyecto a `C:\xampp\htdocs\kercado`. Dentro deben quedar directamente `index.php`, `app\`, `sql\`, `uploads\`, `css\`, `js\` y `assets\`.
-   `[CAPTURA: Explorador de Windows en C:\xampp\htdocs\kercado mostrando index.php y las carpetas app, sql, uploads, css, js y assets]`
 4. Abrir `http://localhost/phpmyadmin/`, pulsar **Nueva** en el panel izquierdo, escribir `kercado` como nombre de la base, elegir el cotejamiento `utf8mb4_unicode_ci` y pulsar **Crear**.
    ![phpMyAdmin, pantalla "Crear base de datos" con el nombre kercado y el cotejamiento utf8mb4_unicode_ci seleccionado](docs/capturas/47-pma-crear-base.png)
 5. Con la base `kercado` seleccionada, abrir la pestaña **Importar**, elegir el archivo `C:\xampp\htdocs\kercado\sql\kercado.sql` y pulsar **Importar**. Al terminar deben aparecer las siete tablas: `categoria`, `detalle_pedido`, `imagen_publicacion`, `pago`, `pedido`, `publicacion` y `residente`.
@@ -199,7 +196,7 @@ flowchart TB
 
 ```mermaid
 flowchart LR
-    D["Equipo de desarrollo (XAMPP)"] -- "FTP con FileZilla: archivos a htdocs/" --> W["InfinityFree: Apache + PHP 8"]
+    D["Equipo de desarrollo (XAMPP)"] -- "FTP con lftp: archivos a htdocs/" --> W["InfinityFree: Apache + PHP 8"]
     D -- "phpMyAdmin: importar sql/kercado.sql" --> M[("MySQL if0_XXXXXXXX_kercado")]
     U["Vecinos (navegador)"] -- "HTTPS" --> W
     W -- "PDO · sqlXXX.infinityfree.com" --> M
@@ -215,12 +212,12 @@ flowchart LR
 | `BD_CLAVE` | Contraseña MySQL de la cuenta (no se escribe en este manual) |
 | `MODO_DESARROLLO` | `false` |
 
-1. Crear una cuenta gratuita en InfinityFree y, desde el panel de cliente, crear un sitio nuevo eligiendo un subdominio gratuito (por ejemplo, `kercado.infinityfreeapp.com`, dirección definitiva por definir).
-   `[CAPTURA: panel de cliente de InfinityFree con el sitio nuevo creado y su subdominio visible]`
+1. Crear una cuenta gratuita en InfinityFree y, desde el panel de cliente, crear un sitio nuevo eligiendo un subdominio gratuito. El sitio de Kercado quedó en `kercado.infinityfreeapp.com`, con la carpeta `htdocs` como raíz.
+   ![panel de InfinityFree mostrando el sitio kercado.infinityfreeapp.com, su carpeta htdocs y el chequeo de estado sin incidencias](docs/capturas/52-infinityfree-panel.png)
 2. Abrir el **Control Panel** del sitio, entrar a **MySQL Databases**, escribir `kercado` como nombre y pulsar **Create Database**. Anotar el nombre completo (`if0_XXXXXXXX_kercado`), el usuario (`if0_XXXXXXXX`) y el **MySQL Hostname** (`sqlXXX.infinityfree.com`).
-   `[CAPTURA: sección MySQL Databases del panel con la base if0_..._kercado creada y el hostname sqlXXX visible, con la contraseña oculta]`
+   ![sección MySQL Databases del panel con la base if0_43425292_kercado creada, el hostname sql210.infinityfree.com, el puerto 3306 y la contraseña oculta](docs/capturas/53-infinityfree-mysql.png)
 3. Pulsar **phpMyAdmin** junto a la base creada, abrir la pestaña **Importar**, elegir `sql/kercado.sql` y ejecutar. Deben aparecer las siete tablas.
-   `[CAPTURA: phpMyAdmin de InfinityFree con las siete tablas de kercado importadas]`
+   ![phpMyAdmin de InfinityFree mostrando las siete tablas de la base if0_43425292_kercado con su número de filas](docs/capturas/58-pma-hosting-tablas.png)
 4. Editar `app/config.php` en la copia local que se va a subir:
 
    ```php
@@ -232,16 +229,26 @@ flowchart LR
    ```
 
    Con `MODO_DESARROLLO` en `false`, si la conexión falla el visitante ve un mensaje entendible y no el detalle técnico del error.
-5. Subir los archivos a la carpeta `htdocs` del sitio, de una de estas dos formas:
-   - **FileZilla:** conectar con el host FTP, usuario y contraseña que muestra la sección **FTP Details** del panel (puerto 21), abrir `htdocs` en el lado remoto y arrastrar ahí el contenido de la carpeta del proyecto (no la carpeta en sí).
-   - **Administrador de archivos (Online File Manager):** abrir `htdocs`, subir el proyecto comprimido en ZIP y extraerlo ahí.
+5. Subir los archivos a la carpeta `htdocs` del sitio por FTP, con los datos que muestra la sección **FTP Accounts** del panel: servidor `ftpupload.net`, puerto 21, y el usuario y la contraseña que aparecen ahí. El proyecto se subió con **lftp**, un cliente FTP de consola, en una sola orden desde la carpeta del proyecto:
+
+   ```bash
+   lftp -u USUARIO_FTP,CONTRASENA_FTP ftpupload.net \
+     -e "mirror -R --exclude .git/ --exclude-glob *.md --exclude .claude/ . /htdocs; bye"
+   ```
+
+   La orden `mirror -R` copia la carpeta local al servidor y las exclusiones dejan fuera el historial de Git y los documentos, que no hacen falta en el hosting. Quien prefiera una ventana en lugar de la consola puede usar un cliente gráfico como FileZilla con esos mismos datos, o el **Online File Manager** del panel, subiendo el proyecto en ZIP y extrayéndolo en `htdocs`.
 
    Al terminar deben existir `htdocs/index.php` y `htdocs/app/config.php`. Borrar el archivo de bienvenida que InfinityFree crea por defecto en `htdocs`.
-   `[CAPTURA: FileZilla conectado, con la carpeta remota htdocs mostrando index.php, app, sql, uploads, css, js y assets]`
-6. Comprobar que la carpeta `htdocs/uploads` existe y tiene permisos de escritura (755). En FileZilla: clic derecho sobre `uploads`, **Permisos de archivo**, valor numérico `755`. Sin ese permiso, publicar un producto con foto falla.
-   `[CAPTURA: diálogo de permisos de FileZilla sobre la carpeta uploads con el valor 755]`
-7. Abrir la dirección del sitio con HTTPS y recorrer catálogo, ingreso de residente, compra y administración.
-   `[CAPTURA: página de inicio de Kercado abierta en la dirección pública de InfinityFree con el candado de HTTPS]`
+   ![administrador de archivos del hosting mostrando htdocs con las carpetas app, assets, css, js, sql y uploads y los archivos php del proyecto](docs/capturas/54-htdocs-subido.png)
+6. Comprobar que la carpeta `htdocs/uploads` existe y tiene permisos de escritura (755); sin ese permiso, publicar un producto con foto falla. Desde la misma sesión de lftp se consulta y se ajusta así:
+
+   ```bash
+   lftp -u USUARIO_FTP,CONTRASENA_FTP ftpupload.net -e "ls -la /htdocs; chmod 755 /htdocs/uploads; bye"
+   ```
+
+   También se puede hacer desde el administrador de archivos del panel, con clic derecho sobre `uploads` y la opción de permisos.
+7. Abrir la dirección del sitio con HTTPS y recorrer catálogo, ingreso de residente, compra y administración. El sitio se sirve con certificado válido en `https://kercado.infinityfreeapp.com/`.
+   ![página de inicio de Kercado servida desde https://kercado.infinityfreeapp.com con la cabecera, el menú y la portada del condominio](docs/capturas/55-sitio-publico.png)
 
 > **Advertencia:** no compartir `app/config.php` ni escribir la contraseña de MySQL en documentos, capturas o el repositorio. Antes de tomar la captura del paso 2, comprobar que la contraseña aparezca oculta.
 

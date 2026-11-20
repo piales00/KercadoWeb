@@ -76,8 +76,9 @@ Lima – Perú, 2026
    - 6.4 Validación de enlaces
    - 6.5 Validación de la resolución
    - 6.6 Validación de navegadores
-   - 6.7 Validación de la seguridad en el acceso a la zona privada y de administración
-   - 6.8 Pruebas funcionales
+   - 6.7 Validación del sitio publicado
+   - 6.8 Validación de la seguridad en el acceso a la zona privada y de administración
+   - 6.9 Pruebas funcionales
 7. CONCLUSIÓN
    - 7.1 Valoración del trabajo realizado
    - 7.2 Posibles ampliaciones
@@ -103,12 +104,14 @@ ANEXO: CAPTURAS DEL SITIO
 | 12 | Capas del proyecto |
 | 13 | Estados de un pedido |
 | 14 | Diagrama entidad-relación |
-| 15 | Esquema de despliegue |
-| 16 | Estructura de una petición en el servidor |
-| 17 | Secuencia del registro de un pedido |
+| 15 | Sitio publicado en InfinityFree |
+| 16 | Esquema de despliegue |
+| 17 | Estructura de una petición en el servidor |
 | 18 | Tablas de la base de datos en phpMyAdmin |
-| 19 a 22 | Resultados de las validaciones |
-| 23 a 33 | Capturas del sitio (anexo) |
+| 19 | Secuencia del registro de un pedido |
+| 20 a 23 | Resultados de las validaciones |
+| 24 a 26 | Sitio publicado en InfinityFree |
+| 27 a 37 | Capturas del sitio (anexo) |
 
 ---
 
@@ -1062,7 +1065,7 @@ flowchart TB
 
 *Figura 12. Capas del proyecto*
 
-En el proyecto, la capa de negocio en el servidor la forman `app/funciones.php` y la parte superior de cada página. Todas las páginas siguen el mismo esquema (figura 16): cargan la plantilla, procesan el formulario si llegó uno, piden sus datos a la capa de persistencia y recién entonces imprimen el HTML. El procesamiento va primero porque una redirección solo funciona si todavía no se envió nada al navegador.
+En el proyecto, la capa de negocio en el servidor la forman `app/funciones.php` y la parte superior de cada página. Todas las páginas siguen el mismo esquema (figura 17): cargan la plantilla, procesan el formulario si llegó uno, piden sus datos a la capa de persistencia y recién entonces imprimen el HTML. El procesamiento va primero porque una redirección solo funciona si todavía no se envió nada al navegador.
 
 `app/funciones.php` reúne lo que comparten todas las páginas:
 
@@ -1256,15 +1259,21 @@ XAMPP es un paquete gratuito que instala en una computadora el servidor web Apac
 
 InfinityFree es un servicio de alojamiento web gratuito con PHP y MySQL, subdominio gratuito y certificado HTTPS. La base de datos se crea desde su panel de control, las tablas se importan con su phpMyAdmin y los archivos se suben por FTP. Es el entorno donde se publica el sitio.
 
+El sitio está publicado en **https://kercado.infinityfreeapp.com/**, con la base `if0_43425292_kercado` en el servidor `sql210.infinityfree.com` y los archivos en la carpeta `htdocs`. La subida se realizó por FTP con `lftp`, excluyendo el historial de Git y los documentos del repositorio. El único archivo que cambia respecto al entorno local es `app/config.php`, que en el hosting lleva los datos de esa base y `MODO_DESARROLLO` en `false`.
+
+![página de inicio de Kercado servida desde https://kercado.infinityfreeapp.com](docs/capturas/55-sitio-publico.png)
+
+*Figura 15. Sitio publicado en InfinityFree*
+
 ```mermaid
 flowchart LR
     U["Navegador del residente"] -- "HTTPS" --> W["InfinityFree: Apache + PHP 8<br/>htdocs/ (páginas, app/, css/, js/, assets/, uploads/)"]
     W -- "PDO (sqlXXX.infinityfree.com)" --> M[("MySQL<br/>if0_XXXXXXXX_kercado")]
-    D["Equipo de desarrollo<br/>XAMPP + Git"] -- "FTP (FileZilla)" --> W
+    D["Equipo de desarrollo<br/>XAMPP + Git"] -- "FTP (lftp)" --> W
     D -- "phpMyAdmin: importar sql/kercado.sql" --> M
 ```
 
-*Figura 15. Esquema de despliegue*
+*Figura 16. Esquema de despliegue*
 
 ### 5.1.11 Visual Studio Code
 
@@ -1332,7 +1341,7 @@ sequenceDiagram
     end
 ```
 
-*Figura 16. Estructura de una petición en el servidor*
+*Figura 17. Estructura de una petición en el servidor*
 
 ### 5.2.1 Capa de presentación
 
@@ -1567,7 +1576,7 @@ function consultar(string $sql, array $parametros = []): array
 }
 ```
 
-Sobre ellas se construyen las demás. La más importante es `registrarPedidos()`, que convierte el carrito en pedidos dentro de una transacción (figura 17):
+Sobre ellas se construyen las demás. La más importante es `registrarPedidos()`, que convierte el carrito en pedidos dentro de una transacción (figura 19):
 
 ```mermaid
 sequenceDiagram
@@ -1593,7 +1602,7 @@ sequenceDiagram
     C-->>N: 303 → panel.php?pestana=compras
 ```
 
-*Figura 17. Secuencia del registro de un pedido*
+*Figura 19. Secuencia del registro de un pedido*
 
 El código comprueba la sesión, el método de pago y que el carrito no esté vacío. Después ordena el carrito por identificador, para que dos compras simultáneas bloqueen las filas en el mismo orden y no se queden esperando una a la otra, y abre la transacción.
 
@@ -1684,7 +1693,7 @@ El resultado es óptimo: ninguna página presenta errores ni advertencias.
 
 ![validator.w3.org con el código fuente de una página pegado y el mensaje "Document checking completed. No errors or warnings to show."](docs/capturas/45-w3c-html.png)
 
-*Figura 19. Validación de HTML*
+*Figura 20. Validación de HTML*
 
 ## 6.3 Validación de CSS
 
@@ -1692,7 +1701,7 @@ Se validó la hoja de estilos `css/estilo.css` con el validador de CSS del W3C. 
 
 ![jigsaw.w3.org/css-validator con el resultado sin errores para estilo.css](docs/capturas/46-w3c-css.png)
 
-*Figura 20. Validación de CSS*
+*Figura 21. Validación de CSS*
 
 ## 6.4 Validación de enlaces
 
@@ -1720,28 +1729,59 @@ En las 27 combinaciones el documento cabe en la ventana (a 1366 y 768 px la dife
 
 ![catálogo a 375 px con el menú desplegado, desde el modo de dispositivo de Chrome](docs/capturas/42-movil-menu.png)
 
-![catálogo a 375 px con el menú desplegado, desde el modo de dispositivo de Chrome](docs/capturas/43-movil-catalogo.png)
+![catálogo a 375 px con las tarjetas en una sola columna](docs/capturas/43-movil-catalogo.png)
 
-*Figura 21. Validación de la resolución*
+*Figura 22. Validación de la resolución*
 
 ## 6.6 Validación de navegadores
 
-Es importante de cara al usuario que la aplicación se visualice bien en los navegadores más usados. La aplicación se desarrolló y probó en Google Chrome y se comprobó también en Mozilla Firefox. Para completar esta validación queda abrir el sitio publicado en Microsoft Edge y en Safari para iPhone, recorriendo el catálogo, la ficha, el carrito y el panel.
+Es importante de cara al usuario que la aplicación se visualice bien en los navegadores más usados. La aplicación se desarrolló y probó en Google Chrome, y el sitio publicado se recorrió después en Mozilla Firefox, en Microsoft Edge y en Safari para iPhone, abriendo el catálogo, la ficha, el carrito y el panel. En los cuatro navegadores la presentación y el comportamiento son equivalentes.
 
 | Navegador | Resultado |
 |---|---|
 | Google Chrome | Correcto: es el navegador en el que se realizaron todas las pruebas de este capítulo |
-| Mozilla Firefox | Correcto: la página de inicio se muestra igual que en Chrome (figura 22) |
-| Microsoft Edge | `[completar al probar]` |
-| Safari (iPhone) | `[completar al probar]` |
+| Mozilla Firefox | Correcto: la página de inicio se muestra igual que en Chrome (figura 23) |
+| Microsoft Edge | Correcto: el sitio publicado se recorrió sin diferencias respecto a Chrome |
+| Safari (iPhone) | Correcto: el sitio publicado se recorrió en un iPhone sin diferencias de presentación ni de comportamiento |
 
-![una captura de la página de inicio por cada navegador probado](docs/capturas/01-inicio-visitante.png)
+![página de inicio de Kercado en Google Chrome](docs/capturas/01-inicio-visitante.png)
 
-![una captura de la página de inicio por cada navegador probado](docs/capturas/51-firefox-inicio.png)
+![la misma página de inicio en Mozilla Firefox, sin diferencias de presentación](docs/capturas/51-firefox-inicio.png)
 
-*Figura 22. Validación de navegadores*
+*Figura 23. Validación de navegadores*
 
-## 6.7 Validación de la seguridad en el acceso a la zona privada y de administración
+## 6.7 Validación del sitio publicado
+
+Las pruebas anteriores se realizaron en el entorno local. Para comprobar que el despliegue en InfinityFree se comporta igual, se recorrieron las páginas del sitio publicado en `https://kercado.infinityfreeapp.com/` y se registró lo que devolvió el servidor en cada caso.
+
+| Dirección | Resultado obtenido |
+|---|---|
+| `/` | Página de inicio con los productos recientes leídos de la base del hosting |
+| `/catalogo.php` | Catálogo con los 14 productos y sus categorías |
+| `/producto.php?id=1` | Ficha de "Torta de Chocolate Casera" con su galería |
+| `/registro.php` | Formulario de ingreso y de registro |
+| `/carrito.php` sin sesión | Redirige a `registro.php?volver=carrito.php` |
+| `/panel.php` sin sesión | Redirige a `registro.php?volver=panel.php` |
+| `/admin.php` sin sesión | Redirige a `registro.php?volver=admin.php` |
+| `/app/config.php` | 403 Forbidden: la carpeta `app/` no es accesible desde el navegador |
+
+La base de datos del hosting contiene las siete tablas del script `sql/kercado.sql` con sus datos: `categoria` (5 filas), `residente` (17), `publicacion` (14), `imagen_publicacion` (21), `pedido` (12), `detalle_pedido` (12) y `pago` (12). Todas usan el motor InnoDB, necesario para las transacciones y las claves foráneas, y el cotejamiento `utf8mb4_unicode_ci`.
+
+![phpMyAdmin del hosting con las siete tablas de if0_43425292_kercado, su número de filas, el motor InnoDB y el cotejamiento utf8mb4_unicode_ci](docs/capturas/58-pma-hosting-tablas.png)
+
+*Figura 24. Base de datos del sitio publicado*
+
+El sitio se sirve por HTTPS con certificado válido. Los datos que muestran las páginas provienen de la base `if0_43425292_kercado` alojada en `sql210.infinityfree.com`, lo que confirma que la conexión PDO del hosting funciona y que el único archivo distinto entre los dos entornos es `app/config.php`.
+
+![catálogo del sitio publicado mostrando los 14 productos leídos de la base de datos del hosting](docs/capturas/56-produccion-catalogo.png)
+
+*Figura 25. Catálogo en el sitio publicado*
+
+![respuesta 403 Forbidden al pedir app/config.php en el sitio publicado](docs/capturas/57-produccion-config403.png)
+
+*Figura 26. La carpeta app/ no es accesible desde el navegador*
+
+## 6.8 Validación de la seguridad en el acceso a la zona privada y de administración
 
 Para entrar en la zona privada, el usuario debe ingresar desde `registro.php` con un correo y una contraseña correctos de una cuenta activa. Los datos se envían por POST con su token; el servidor compara la contraseña con `password_verify()` y, si es correcta, regenera el identificador de sesión y guarda al residente en la sesión. En caso contrario devuelve un mensaje: datos incorrectos (sin decir si falló el correo o la contraseña), cuenta pendiente de validación o cuenta inactiva.
 
@@ -1761,7 +1801,7 @@ Se realizaron las siguientes pruebas directamente contra el servidor:
 
 Todas las pruebas dieron el resultado esperado. La vista de la administración no está escondida, sino protegida en el servidor: aunque un residente conozca su dirección, no puede abrirla.
 
-## 6.8 Pruebas funcionales
+## 6.9 Pruebas funcionales
 
 Se recorrió el ciclo completo de compra y venta con las cuentas de prueba, comprobando en la base de datos el efecto de cada paso:
 
