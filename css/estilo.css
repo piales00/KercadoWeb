@@ -1037,6 +1037,28 @@ p {
     display: inline;
   }
 
+  .compra-tarjeta__acciones {
+    margin-inline: 1rem;
+    border-top: var(--borde);
+    padding-block: 0.875rem 1.125rem;
+  }
+
+  .compra-tarjeta__acciones h4 {
+    margin: 0 0 0.5rem;
+  }
+
+  .compra-tarjeta__acciones form {
+    display: grid;
+    gap: 0.5rem;
+  }
+
+  .compra-tarjeta__acciones .tabla__control,
+  .compra-tarjeta__acciones .boton {
+    width: 100%;
+    min-height: 48px;
+    font-size: 1rem;
+  }
+
   .compra-tarjeta__contenido {
     padding-top: 0.75rem;
   }

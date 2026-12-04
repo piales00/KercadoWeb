@@ -83,7 +83,7 @@ function abrirPagina(string $titulo, string $descripcion, string $paginaActual):
   <title><?= e($titulo) ?> · Kercado</title>
 
   <!-- enlazamos la misma hoja de estilos que usan todas las páginas -->
-  <link rel="stylesheet" href="css/estilo.css">
+  <link rel="stylesheet" href="css/estilo.css?v=<?= (int) filemtime(__DIR__ . '/../css/estilo.css') ?>">
 
   <!-- este archivo le cuenta al celular cómo se llama kercado y qué ícono
        usar, con él se puede instalar el sitio en la pantalla de inicio y

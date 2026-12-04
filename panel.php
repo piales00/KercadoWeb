@@ -136,6 +136,119 @@ function pintarBotonDetalle(array $pedido, string $idFila): void
     <?php
 }
 
+function contactoVenta(?array $comprador): string
+{
+    $contacto = "Se entrega en " . textoUnidad($comprador);
+    if ($comprador !== null && $comprador["telefono"] !== "") {
+        $contacto .= ", el celular de " . nombreCompleto($comprador) . " es " . $comprador["telefono"];
+    }
+    return $contacto;
+}
+
+function pintarCambioEstadoVenta(array $pedido): void
+{
+    $siguientes = estadosSiguientes($pedido["estado"]);
+    ?>
+    <?php if (count($siguientes) === 0): ?>
+    <span class="subtexto">Pedido cerrado</span>
+    <?php else: ?>
+    <!-- el motivo se ve siempre si no hay javascript, panel.js
+         lo muestra solo cuando eligen cancelado -->
+    <form method="post" action="panel.php" data-estado-pedido>
+      <?= campoCsrf() ?>
+      <input type="hidden" name="accion" value="estado-pedido">
+      <input type="hidden" name="idPedido" value="<?= (int) $pedido["idPedido"] ?>">
+      <select class="tabla__control" name="estado" required
+              aria-label="<?= e("Nuevo estado del pedido " . $pedido["codigo"]) ?>">
+        <?php foreach ($siguientes as $siguiente): ?>
+        <option value="<?= e($siguiente) ?>"><?= e($siguiente) ?></option>
+        <?php endforeach; ?>
+      </select>
+      <?php if (in_array("Cancelado", $siguientes, true)): ?>
+      <input class="tabla__control" type="text" name="motivo" maxlength="200"
+             data-motivo placeholder="Motivo si lo cancelas"
+             aria-label="<?= e("Motivo de la cancelación del pedido " . $pedido["codigo"]) ?>">
+      <?php endif; ?>
+      <button class="boton boton--sm" type="submit">Guardar</button>
+    </form>
+    <?php endif; ?>
+    <?php
+}
+
+function pintarBajaPublicacion(array $publicacion): void
+{
+    ?>
+    <?php if ($publicacion["estado"] === "Activa"): ?>
+    <form method="post" action="panel.php"
+          data-titulo="¿Dar de baja esta publicación?"
+          data-confirmar="<?= e($publicacion["titulo"] . " va a dejar de aparecer en el catálogo. Los pedidos que ya te hicieron no cambian.") ?>">
+      <?= campoCsrf() ?>
+      <input type="hidden" name="accion" value="baja">
+      <input type="hidden" name="idPublicacion" value="<?= (int) $publicacion["idPublicacion"] ?>">
+      <button class="boton boton--linea boton--sm" type="submit"
+              aria-label="<?= e("Dar de baja " . $publicacion["titulo"]) ?>">Dar de baja</button>
+    </form>
+    <?php endif; ?>
+    <?php
+}
+
+function pintarTarjetasPedidos(array $pedidos, bool $esVenta = false): void
+{
+    ?>
+    <div class="compras-tarjetas">
+      <?php foreach ($pedidos as $pedido):
+          $vecinoPedido = $esVenta ? $pedido["comprador"] : $pedido["vendedor"];
+          $contacto = $esVenta ? contactoVenta($vecinoPedido) : contactoCompra($vecinoPedido);
+      ?>
+      <article class="compra-tarjeta">
+        <div class="compra-tarjeta__encabezado">
+          <h3>Pedido <?= e($pedido["codigo"]) ?></h3>
+          <span class="<?= e(claseEstado($pedido["estado"])) ?>"><?= e($pedido["estado"]) ?></span>
+        </div>
+        <dl class="compra-tarjeta__datos">
+          <div>
+            <dt>Fecha</dt>
+            <dd><?= e(formatearFecha($pedido["fechaHora"])) ?></dd>
+          </div>
+          <div>
+            <dt>Total</dt>
+            <dd class="compra-tarjeta__monto"><?= e(formatearPrecio($pedido["total"])) ?></dd>
+          </div>
+          <div class="compra-tarjeta__dato-ancho">
+            <dt><?= $esVenta ? "Comprador" : "Vendedor" ?></dt>
+            <dd><?= e(nombreCompleto($vecinoPedido) . " · " . textoUnidad($vecinoPedido)) ?></dd>
+          </div>
+          <?php if ($pedido["pago"] !== null): ?>
+          <div class="compra-tarjeta__dato-ancho">
+            <dt>Pago</dt>
+            <dd><?= e(textoPago($pedido["pago"])) ?></dd>
+          </div>
+          <?php endif; ?>
+        </dl>
+        <details class="compra-tarjeta__detalle">
+          <summary>
+            <span class="compra-tarjeta__ver">Ver detalle</span>
+            <span class="compra-tarjeta__ocultar">Ocultar detalle</span>
+            <span class="solo-lectores">del pedido <?= e($pedido["codigo"]) ?></span>
+          </summary>
+          <div class="compra-tarjeta__contenido">
+            <?php pintarContenidoPedido($pedido, $contacto); ?>
+          </div>
+        </details>
+        <?php if ($esVenta): ?>
+        <div class="compra-tarjeta__acciones">
+          <?php if (estadosSiguientes($pedido["estado"]) !== []): ?>
+          <h4>Cambiar estado</h4>
+          <?php endif; ?>
+          <?php pintarCambioEstadoVenta($pedido); ?>
+        </div>
+        <?php endif; ?>
+      </article>
+      <?php endforeach; ?>
+    </div>
+    <?php
+}
+
 abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.", "panel");
 ?>
 
@@ -229,48 +342,7 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
             </table>
           </div>
 
-          <div class="compras-tarjetas">
-            <?php foreach ($compras as $pedido):
-                $vendedor = $pedido["vendedor"];
-            ?>
-            <article class="compra-tarjeta">
-              <div class="compra-tarjeta__encabezado">
-                <h3>Pedido <?= e($pedido["codigo"]) ?></h3>
-                <span class="<?= e(claseEstado($pedido["estado"])) ?>"><?= e($pedido["estado"]) ?></span>
-              </div>
-              <dl class="compra-tarjeta__datos">
-                <div>
-                  <dt>Fecha</dt>
-                  <dd><?= e(formatearFecha($pedido["fechaHora"])) ?></dd>
-                </div>
-                <div>
-                  <dt>Total</dt>
-                  <dd class="compra-tarjeta__monto"><?= e(formatearPrecio($pedido["total"])) ?></dd>
-                </div>
-                <div class="compra-tarjeta__dato-ancho">
-                  <dt>Vendedor</dt>
-                  <dd><?= e(nombreCompleto($vendedor) . " · " . textoUnidad($vendedor)) ?></dd>
-                </div>
-                <?php if ($pedido["pago"] !== null): ?>
-                <div class="compra-tarjeta__dato-ancho">
-                  <dt>Pago</dt>
-                  <dd><?= e(textoPago($pedido["pago"])) ?></dd>
-                </div>
-                <?php endif; ?>
-              </dl>
-              <details class="compra-tarjeta__detalle">
-                <summary>
-                  <span class="compra-tarjeta__ver">Ver detalle</span>
-                  <span class="compra-tarjeta__ocultar">Ocultar detalle</span>
-                  <span class="solo-lectores">del pedido <?= e($pedido["codigo"]) ?></span>
-                </summary>
-                <div class="compra-tarjeta__contenido">
-                  <?php pintarContenidoPedido($pedido, contactoCompra($vendedor)); ?>
-                </div>
-              </details>
-            </article>
-            <?php endforeach; ?>
-          </div>
+          <?php pintarTarjetasPedidos($compras); ?>
           <?php endif; ?>
         </div>
 
@@ -290,7 +362,7 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
             <p class="mb-0">Cuando un vecino te compre algo, su pedido va a aparecer aquí.</p>
           </div>
           <?php else: ?>
-          <div class="tabla-scroll">
+          <div class="tabla-scroll compras-tabla">
             <table class="tabla">
               <caption>Pedidos recibidos</caption>
               <thead>
@@ -309,11 +381,6 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
                 <?php foreach ($ventas as $pedido):
                     $comprador = $pedido["comprador"];
                     $idFila = "detalle-venta-" . $pedido["idPedido"];
-                    $siguientes = estadosSiguientes($pedido["estado"]);
-                    $contacto = "Se entrega en " . textoUnidad($comprador);
-                    if ($comprador !== null && $comprador["telefono"] !== "") {
-                        $contacto .= ", el celular de " . nombreCompleto($comprador) . " es " . $comprador["telefono"];
-                    }
                 ?>
                 <tr>
                   <th scope="row"><?= e($pedido["codigo"]) ?></th>
@@ -323,37 +390,16 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
                   <td><?= e(textoPago($pedido["pago"])) ?></td>
                   <td><span class="<?= e(claseEstado($pedido["estado"])) ?>"><?= e($pedido["estado"]) ?></span></td>
                   <td>
-                    <?php if (count($siguientes) === 0): ?>
-                    <span class="subtexto">Pedido cerrado</span>
-                    <?php else: ?>
-                    <!-- el motivo se ve siempre si no hay javascript, panel.js
-                         lo muestra solo cuando eligen cancelado -->
-                    <form method="post" action="panel.php" data-estado-pedido>
-                      <?= campoCsrf() ?>
-                      <input type="hidden" name="accion" value="estado-pedido">
-                      <input type="hidden" name="idPedido" value="<?= (int) $pedido["idPedido"] ?>">
-                      <select class="tabla__control" name="estado" required
-                              aria-label="<?= e("Nuevo estado del pedido " . $pedido["codigo"]) ?>">
-                        <?php foreach ($siguientes as $siguiente): ?>
-                        <option value="<?= e($siguiente) ?>"><?= e($siguiente) ?></option>
-                        <?php endforeach; ?>
-                      </select>
-                      <?php if (in_array("Cancelado", $siguientes, true)): ?>
-                      <input class="tabla__control" type="text" name="motivo" maxlength="200"
-                             data-motivo placeholder="Motivo si lo cancelas"
-                             aria-label="<?= e("Motivo de la cancelación del pedido " . $pedido["codigo"]) ?>">
-                      <?php endif; ?>
-                      <button class="boton boton--sm" type="submit">Guardar</button>
-                    </form>
-                    <?php endif; ?>
+                    <?php pintarCambioEstadoVenta($pedido); ?>
                   </td>
                   <td><?php pintarBotonDetalle($pedido, $idFila); ?></td>
                 </tr>
-                <?php pintarDetalle($pedido, $idFila, 8, $contacto); ?>
+                <?php pintarDetalle($pedido, $idFila, 8, contactoVenta($comprador)); ?>
                 <?php endforeach; ?>
               </tbody>
             </table>
           </div>
+          <?php pintarTarjetasPedidos($ventas, true); ?>
           <?php endif; ?>
         </div>
 
@@ -377,7 +423,7 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
             <a class="boton boton--linea" href="publicar.php">Publicar mi primer producto</a>
           </div>
           <?php else: ?>
-          <div class="tabla-scroll">
+          <div class="tabla-scroll compras-tabla">
             <table class="tabla">
               <caption>Mis publicaciones</caption>
               <thead>
@@ -401,22 +447,46 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
                   <td><?= e(textoStock((int) $publicacion["stock"])) ?></td>
                   <td><span class="<?= e(claseEstado($publicacion["estado"])) ?>"><?= e($publicacion["estado"]) ?></span></td>
                   <td>
-                    <?php if ($publicacion["estado"] === "Activa"): ?>
-                    <form method="post" action="panel.php"
-                          data-titulo="¿Dar de baja esta publicación?"
-                          data-confirmar="<?= e($publicacion["titulo"] . " va a dejar de aparecer en el catálogo. Los pedidos que ya te hicieron no cambian.") ?>">
-                      <?= campoCsrf() ?>
-                      <input type="hidden" name="accion" value="baja">
-                      <input type="hidden" name="idPublicacion" value="<?= (int) $publicacion["idPublicacion"] ?>">
-                      <button class="boton boton--linea boton--sm" type="submit"
-                              aria-label="<?= e("Dar de baja " . $publicacion["titulo"]) ?>">Dar de baja</button>
-                    </form>
-                    <?php endif; ?>
+                    <?php pintarBajaPublicacion($publicacion); ?>
                   </td>
                 </tr>
                 <?php endforeach; ?>
               </tbody>
             </table>
+          </div>
+
+          <div class="compras-tarjetas">
+            <?php foreach ($publicaciones as $publicacion): ?>
+            <article class="compra-tarjeta">
+              <div class="compra-tarjeta__encabezado">
+                <h3><a href="producto.php?id=<?= (int) $publicacion["idPublicacion"] ?>"><?= e($publicacion["titulo"]) ?></a></h3>
+                <span class="<?= e(claseEstado($publicacion["estado"])) ?>"><?= e($publicacion["estado"]) ?></span>
+              </div>
+              <dl class="compra-tarjeta__datos">
+                <div>
+                  <dt>Precio</dt>
+                  <dd class="compra-tarjeta__monto"><?= e(formatearPrecio($publicacion["precio"])) ?></dd>
+                </div>
+                <div>
+                  <dt>Stock</dt>
+                  <dd><?= e(textoStock((int) $publicacion["stock"])) ?></dd>
+                </div>
+                <div>
+                  <dt>Categoría</dt>
+                  <dd><?= e($publicacion["nombreCategoria"] ?? "Sin categoría") ?></dd>
+                </div>
+                <div>
+                  <dt>Código</dt>
+                  <dd><?= (int) $publicacion["idPublicacion"] ?></dd>
+                </div>
+              </dl>
+              <?php if ($publicacion["estado"] === "Activa"): ?>
+              <div class="compra-tarjeta__acciones">
+                <?php pintarBajaPublicacion($publicacion); ?>
+              </div>
+              <?php endif; ?>
+            </article>
+            <?php endforeach; ?>
           </div>
           <?php endif; ?>
         </div>
