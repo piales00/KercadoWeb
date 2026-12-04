@@ -134,10 +134,10 @@ function abrirPagina(string $titulo, string $descripcion, string $paginaActual):
         <!-- este label no se ve en pantalla, pero lo leen los lectores de
              pantalla que usan las personas con discapacidad visual -->
         <label class="solo-lectores" for="q">Buscar productos</label>
-        <input class="buscador__campo" type="search" id="q" name="q"
+        <input <?php if ($paginaActual === "catalogo") { ?>form="filtro-catalogo" <?php } ?>class="buscador__campo" type="search" id="q" name="q"
                value="<?= e($buscado) ?>"
-               placeholder="Buscar postres, menús, abarrotes...">
-        <button class="buscador__boton" type="submit">Buscar</button>
+               placeholder="<?= $paginaActual === "catalogo" ? "Buscar un producto" : "Buscar postres, menús, abarrotes..." ?>">
+        <button <?php if ($paginaActual === "catalogo") { ?>form="filtro-catalogo" <?php } ?>class="buscador__boton" type="submit">Buscar</button>
       </form>
 
       <div class="encabezado__acciones">
@@ -178,7 +178,16 @@ function abrirPagina(string $titulo, string $descripcion, string $paginaActual):
         <li><a <?= marcaDelMenu("panel", $paginaActual) ?> href="panel.php">Mi panel</a></li>
         <li><a <?= marcaDelMenu("carrito", $paginaActual) ?> href="carrito.php">Carrito</a></li>
 <?php if ($residente === null) { ?>
-        <li><a <?= marcaDelMenu("registro", $paginaActual) ?> href="registro.php">Registro</a></li>
+        <li class="menu__registro"><a <?= marcaDelMenu("registro", $paginaActual) ?> href="registro.php">Registro</a></li>
+        <li class="menu__cuenta-movil"><a href="registro.php">Ingresar</a></li>
+<?php } else { ?>
+        <li class="menu__cuenta-movil">
+          <form action="salir.php" method="post">
+            <?= campoCsrf() ?>
+            <span>Hola, <?= e($residente["nombres"]) ?></span>
+            <button class="boton boton--claro boton--sm" type="submit">Salir</button>
+          </form>
+        </li>
 <?php } ?>
 <?php if (esAdmin($residente)) { ?>
         <li><a <?= marcaDelMenu("admin", $paginaActual) ?> href="admin.php">Administración</a></li>

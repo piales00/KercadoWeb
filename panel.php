@@ -92,6 +92,15 @@ function pintarDetalle(array $pedido, string $idFila, int $columnas, string $con
     ?>
             <tr class="tabla__detalle" id="<?= e($idFila) ?>" data-detalle>
               <td colspan="<?= $columnas ?>">
+                <?php pintarContenidoPedido($pedido, $contacto); ?>
+              </td>
+            </tr>
+    <?php
+}
+
+function pintarContenidoPedido(array $pedido, string $contacto): void
+{
+    ?>
                 <ul class="detalle-pedido">
                   <?php foreach ($pedido["detalles"] as $linea): ?>
                   <li>
@@ -104,9 +113,16 @@ function pintarDetalle(array $pedido, string $idFila, int $columnas, string $con
                 <?php if ($pedido["estado"] === "Cancelado" && $pedido["motivoCancelacion"] !== ""): ?>
                 <p class="subtexto mb-0">El vendedor canceló el pedido porque <?= e($pedido["motivoCancelacion"]) ?></p>
                 <?php endif; ?>
-              </td>
-            </tr>
     <?php
+}
+
+function contactoCompra(?array $vendedor): string
+{
+    $contacto = "Coordina el pago y la entrega con " . nombreCompleto($vendedor);
+    if ($vendedor !== null && $vendedor["telefono"] !== "") {
+        $contacto .= ", su celular es " . $vendedor["telefono"];
+    }
+    return $contacto;
 }
 
 // el botón que abre el detalle, nace escondido porque sin javascript no
@@ -179,10 +195,7 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
             <a class="boton" href="catalogo.php">Ver el catálogo</a>
           </div>
           <?php else: ?>
-          <!-- la tabla va dentro de este div para que en el celular se
-               pueda deslizar hacia los lados, porque tantas columnas no
-               entran en una pantalla pequeña -->
-          <div class="tabla-scroll">
+          <div class="tabla-scroll compras-tabla">
             <table class="tabla">
               <caption>Pedidos realizados</caption>
               <thead>
@@ -200,10 +213,6 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
                 <?php foreach ($compras as $pedido):
                     $vendedor = $pedido["vendedor"];
                     $idFila = "detalle-compra-" . $pedido["idPedido"];
-                    $contacto = "Coordina el pago y la entrega con " . nombreCompleto($vendedor);
-                    if ($vendedor !== null && $vendedor["telefono"] !== "") {
-                        $contacto .= ", su celular es " . $vendedor["telefono"];
-                    }
                 ?>
                 <tr>
                   <th scope="row"><?= e($pedido["codigo"]) ?></th>
@@ -214,10 +223,53 @@ abrirPagina("Mi panel", "Tus compras, tus ventas y tus publicaciones en Kercado.
                   <td><span class="<?= e(claseEstado($pedido["estado"])) ?>"><?= e($pedido["estado"]) ?></span></td>
                   <td><?php pintarBotonDetalle($pedido, $idFila); ?></td>
                 </tr>
-                <?php pintarDetalle($pedido, $idFila, 7, $contacto); ?>
+                <?php pintarDetalle($pedido, $idFila, 7, contactoCompra($vendedor)); ?>
                 <?php endforeach; ?>
               </tbody>
             </table>
+          </div>
+
+          <div class="compras-tarjetas">
+            <?php foreach ($compras as $pedido):
+                $vendedor = $pedido["vendedor"];
+            ?>
+            <article class="compra-tarjeta">
+              <div class="compra-tarjeta__encabezado">
+                <h3>Pedido <?= e($pedido["codigo"]) ?></h3>
+                <span class="<?= e(claseEstado($pedido["estado"])) ?>"><?= e($pedido["estado"]) ?></span>
+              </div>
+              <dl class="compra-tarjeta__datos">
+                <div>
+                  <dt>Fecha</dt>
+                  <dd><?= e(formatearFecha($pedido["fechaHora"])) ?></dd>
+                </div>
+                <div>
+                  <dt>Total</dt>
+                  <dd class="compra-tarjeta__monto"><?= e(formatearPrecio($pedido["total"])) ?></dd>
+                </div>
+                <div class="compra-tarjeta__dato-ancho">
+                  <dt>Vendedor</dt>
+                  <dd><?= e(nombreCompleto($vendedor) . " · " . textoUnidad($vendedor)) ?></dd>
+                </div>
+                <?php if ($pedido["pago"] !== null): ?>
+                <div class="compra-tarjeta__dato-ancho">
+                  <dt>Pago</dt>
+                  <dd><?= e(textoPago($pedido["pago"])) ?></dd>
+                </div>
+                <?php endif; ?>
+              </dl>
+              <details class="compra-tarjeta__detalle">
+                <summary>
+                  <span class="compra-tarjeta__ver">Ver detalle</span>
+                  <span class="compra-tarjeta__ocultar">Ocultar detalle</span>
+                  <span class="solo-lectores">del pedido <?= e($pedido["codigo"]) ?></span>
+                </summary>
+                <div class="compra-tarjeta__contenido">
+                  <?php pintarContenidoPedido($pedido, contactoCompra($vendedor)); ?>
+                </div>
+              </details>
+            </article>
+            <?php endforeach; ?>
           </div>
           <?php endif; ?>
         </div>

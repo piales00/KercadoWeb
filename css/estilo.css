@@ -771,6 +771,45 @@ p {
   top: 90px;
 }
 
+/* en escritorio los filtros no se pliegan: display contents saca la caja
+   del details y deja ver su contenido aunque esté cerrado, y el resumen
+   que sirve para abrirlo en el celular aquí no hace falta */
+@media (min-width: 621px) {
+  .filtros-catalogo {
+    display: contents;
+  }
+
+  .filtros-catalogo > summary {
+    display: none;
+  }
+}
+
+/* el enlace para dejar el catálogo como estaba, debajo del botón */
+.filtros-catalogo__limpiar {
+  display: inline-block;
+  margin-top: 0.75rem;
+  font-size: var(--txt-sm);
+  color: var(--verde);
+}
+
+.filtros-catalogo summary {
+  min-height: 48px;
+  align-content: center;
+  padding-inline: 0.75rem;
+  color: var(--verde);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filtros-catalogo form {
+  padding: 0.75rem;
+}
+
+.panel-lateral:has(.filtros-catalogo) {
+  padding: 0;
+  align-self: start;
+}
+
 .panel-lateral__titulo {
   font-size: var(--txt-sm);
   text-transform: uppercase;
@@ -920,6 +959,98 @@ p {
 .tabla tbody tr.tabla__detalle:hover {
   background-color: var(--crema);
 }
+.compras-tarjetas {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  .compras-tabla {
+    display: none;
+  }
+
+  .compras-tarjetas {
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  .compra-tarjeta {
+    background-color: var(--blanco);
+    border: var(--borde);
+    border-radius: var(--radio-md);
+    box-shadow: var(--sombra-suave);
+    overflow-wrap: anywhere;
+  }
+
+  .compra-tarjeta__encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    background-color: var(--verde-claro);
+    border-radius: var(--radio-md) var(--radio-md) 0 0;
+  }
+
+  .compra-tarjeta__encabezado h3 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .compra-tarjeta__encabezado .estado {
+    font-size: 0.875rem;
+  }
+
+  .compra-tarjeta__datos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    margin: 0;
+    padding: 1rem;
+  }
+
+  .compra-tarjeta__datos dt,
+  .compra-tarjeta__monto {
+    font-weight: 700;
+  }
+
+  .compra-tarjeta__datos dd {
+    margin: 0;
+  }
+
+  .compra-tarjeta__dato-ancho {
+    grid-column: 1 / -1;
+  }
+
+  .compra-tarjeta__detalle {
+    padding: 0 1rem 1rem;
+  }
+
+  .compra-tarjeta__detalle summary {
+    min-height: 48px;
+    align-content: center;
+    padding-inline: 0.75rem;
+    color: var(--verde-oscuro);
+    border: 1px solid currentColor;
+    border-radius: var(--radio-sm);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .compra-tarjeta__ocultar,
+  .compra-tarjeta__detalle[open] .compra-tarjeta__ver {
+    display: none;
+  }
+
+  .compra-tarjeta__detalle[open] .compra-tarjeta__ocultar {
+    display: inline;
+  }
+
+  .compra-tarjeta__contenido {
+    padding-top: 0.75rem;
+  }
+}
+
 .detalle-pedido {
   list-style: none;
   margin-bottom: var(--sp-1);
@@ -1203,6 +1334,30 @@ p {
   gap: var(--sp-4);
   align-items: start;
 }
+#form-agregar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ficha__cantidad {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+@media (max-width: 620px) {
+  #form-agregar .selector-cantidad__boton {
+    width: 48px;
+    height: 48px;
+  }
+
+  #form-agregar .boton {
+    min-height: 48px;
+  }
+}
+
 .ficha__precio {
   font-family: var(--fuente-titulos);
   font-size: var(--txt-xl);
@@ -1699,6 +1854,8 @@ dialog.confirmacion::backdrop {
   }
 }
 
+.menu__lista .menu__cuenta-movil { display: none; }
+
 /* en celular */
 @media (max-width: 620px) {
 
@@ -1744,6 +1901,27 @@ dialog.confirmacion::backdrop {
   .encabezado__carrito {
     display: none;
   }
+
+  /* de la rama de luis: 48px es lo que ocupa un dedo, y el campo tiene que
+     poder encogerse o el buscador empuja la fila */
+  .buscador {
+    min-height: 48px;
+  }
+  .buscador__campo {
+    min-width: 0;
+  }
+  /* los enlaces de cuenta que luis agregó al menú no se usan aquí: en el
+     celular el menú está escondido y el botón de Ingresar o Salir sigue
+     visible en la cabecera */
+  .menu__lista .menu__cuenta-movil {
+    display: none;
+  }
+  /* el menú de arriba se esconde: la navegación del celular es la barra de
+     abajo */
+  .menu,
+  .menu-boton {
+    display: none;
+  }
   .cuenta__saludo {
     display: none;                  /* el nombre del vecino sale en su panel */
   }
@@ -1764,10 +1942,35 @@ dialog.confirmacion::backdrop {
       "cantidad cantidad subtotal";
   }
 
-  /* las pestañas se reparten el ancho para que sea fácil tocarlas */
+  .linea-carrito__cantidad {
+    justify-self: start;
+  }
+
+  .linea-carrito__cantidad .selector-cantidad__boton {
+    flex: 0 0 48px;
+    height: 48px;
+  }
+
+  .linea-carrito__cantidad .selector-cantidad__numero {
+    width: 2.75rem;
+  }
+
+  /* las pestañas van en una sola fila que se desliza de lado: partidas en
+     dos líneas se leían como si fueran seis pestañas y no tres */
+  .pestanas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .pestanas::-webkit-scrollbar {
+    display: none;
+  }
+
   .pestanas__boton {
-    flex: 1;
-    padding-inline: var(--sp-1);
+    flex: 0 0 auto;
+    white-space: nowrap;
+    padding-inline: var(--sp-2);
   }
 
   /* los campos que iban lado a lado pasan uno debajo del otro */
@@ -2079,58 +2282,6 @@ dialog.confirmacion::backdrop {
 }
 
 /* al imprimir el chat no sirve, lo escondemos */
-@media print {
-  .chat {
-    display: none;
-  }
-}
-
-/* la foto chiquita de cada producto en las tablas de la administración */
-.tabla__miniatura {
-  width: 56px;
-  height: 56px;
-  object-fit: cover;
-  border-radius: var(--radio-sm);
-}
-
-/* las pestañas del panel y de la administración son enlaces, así funcionan
-   aunque el navegador no tenga javascript */
-a.pestanas__boton {
-  display: inline-block;
-  text-decoration: none;
-}
-
-/* el select, el motivo y el botón para cambiar el estado de un pedido se
-   acomodan en otra fila si no entran en el celular */
-[data-estado-pedido] {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--sp-1);
-}
-
-
-/* detalles del escritorio
-
-   cosas chiquitas que dejan el sitio más parejo, la tarjeta se levanta
-   igual cuando se llega a ella con el teclado y no solo con el mouse */
-
-.tarjeta:focus-within {
-  transform: translateY(-4px);
-  box-shadow: var(--sombra-media);
-  border-color: var(--naranja);
-}
-
-/* las pestañas y las categorías del catálogo también avisan cuando
-   reciben el foco, así el recorrido con tab se sigue sin perderse */
-.pestanas__boton:focus-visible {
-  color: var(--verde-oscuro);
-}
-.lista-categorias a:focus-visible {
-  background-color: var(--verde-claro);
-}
-
-
 /* la barra de abajo del celular
 
    el profesor pidió que el sitio se sienta como una app, así que en el
@@ -2266,42 +2417,87 @@ a.pestanas__boton {
 }
 
 /* al imprimir la barra tampoco sirve */
+
 @media print {
-  .barra-movil {
+  .chat {
     display: none;
   }
 }
 
-/* los filtros del catálogo se pliegan solo en el celular, en escritorio el
-   details se queda siempre abierto y el triángulo no se ve, así la columna
-   de la izquierda es la de siempre */
-.panel-lateral__resumen {
-  display: none;
+/* la foto chiquita de cada producto en las tablas de la administración */
+.tabla__miniatura {
+  width: 56px;
+  height: 56px;
+  object-fit: cover;
+  border-radius: var(--radio-sm);
+}
+
+/* las pestañas del panel y de la administración son enlaces, así funcionan
+   aunque el navegador no tenga javascript */
+a.pestanas__boton {
+  display: inline-block;
+  text-decoration: none;
+}
+
+/* el select, el motivo y el botón para cambiar el estado de un pedido se
+   acomodan en otra fila si no entran en el celular */
+[data-estado-pedido] {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-1);
+}
+
+/* en el celular el catálogo va en dos columnas, como cualquier app de
+   compras: antes entraba un producto y medio por pantalla y había que
+   deslizar mucho para ver la oferta del condominio */
+@media (max-width: 620px) {
+  .grilla-productos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+
+  /* con la tarjeta más angosta el texto y el botón se achican a la par */
+  .grilla-productos .tarjeta__cuerpo,
+  .grilla-productos .tarjeta__pie {
+    padding: var(--sp-1);
+  }
+
+  .grilla-productos .tarjeta__titulo {
+    font-size: var(--txt-md);
+  }
+
+  .grilla-productos .tarjeta__vendedor {
+    font-size: var(--txt-xs);
+  }
+
+  .grilla-productos .tarjeta__precio {
+    font-size: var(--txt-lg);
+  }
+
+  /* el pie de la tarjeta pasa a dos líneas: precio arriba, botón abajo a
+     todo lo ancho, que es más fácil de tocar que un botón chiquito */
+  .grilla-productos .tarjeta__pie {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--sp-1);
+  }
+
+  .grilla-productos .tarjeta__pie .boton {
+    width: 100%;
+    text-align: center;
+  }
 }
 
 @media (max-width: 620px) {
-  .panel-lateral__plegable {
-    border: 2px solid var(--verde-claro);
-    border-radius: 12px;
-    background: var(--blanco);
+  #grilla-catalogo .tarjeta__figura {
+    aspect-ratio: 16 / 9;
   }
+}
 
-  .panel-lateral__resumen {
-    display: block;
-    cursor: pointer;
-    padding: 0.9rem 1rem;
-    min-height: 44px;
-    font-family: var(--fuente-titulos);
-    font-weight: 700;
-    color: var(--verde);
-  }
-
-  .panel-lateral__plegable[open] .panel-lateral__resumen {
-    border-bottom: 2px solid var(--verde-claro);
-    margin-bottom: 0.5rem;
-  }
-
-  .panel-lateral__plegable:not([open]) {
-    margin-bottom: var(--sp-2);
+/* al imprimir, la barra del celular no sirve */
+@media print {
+  .barra-movil {
+    display: none;
   }
 }

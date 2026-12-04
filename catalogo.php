@@ -99,30 +99,32 @@ abrirPagina("Catálogo", "Productos que venden los vecinos del condominio Las Pa
              así lo primero que se ve son los productos y no media pantalla
              de filtros, en escritorio el css lo deja siempre abierto -->
         <aside class="panel-lateral" aria-label="Categorías y filtros">
-          <details class="panel-lateral__plegable">
-            <summary class="panel-lateral__resumen">Categorías y filtros</summary>
-          <div class="panel-lateral__bloque">
-            <h2 class="panel-lateral__titulo">Categorías</h2>
-            <!-- la categoría que se está viendo lleva la clase activo y
-                 aria-current para el lector de pantalla -->
-            <ul class="lista-categorias">
-              <li><a href="catalogo.php"<?php if ($idCategoria === "") { ?> class="activo" aria-current="true"<?php } ?>>Todas</a></li>
-<?php foreach ($categorias as $categoria) { ?>
-              <li><a href="catalogo.php?categoria=<?= e(urlencode($categoria["idCategoria"])) ?>"<?php if ($categoria["idCategoria"] === $idCategoria) { ?> class="activo" aria-current="true"<?php } ?>><?= e($categoria["nombre"]) ?></a></li>
-<?php } ?>
-            </ul>
-          </div>
+          <!-- en el celular los filtros vienen plegados dentro de un details,
+               así lo primero que se ve son los productos y no media pantalla
+               de filtros, en escritorio el css lo deja siempre abierto. se
+               abre solo si hay errores o si el vecino ya venía filtrando -->
+<?php $hayFiltros = ($idCategoria !== "" || $textoMin !== "" || $textoMax !== "" || $orden !== "recientes" || $texto !== ""); ?>
+          <details class="filtros-catalogo"<?= ($errores || $hayFiltros) ? " open" : "" ?>>
+            <summary>Categorías y filtros<?= $hayFiltros ? " · activos" : "" ?></summary>
 
-          <!-- todos los filtros son un solo formulario get, sin javascript se
-               aplican con el botón, y catalogo.js lo envía solo al cambiar
-               la categoría o el orden -->
-          <div class="panel-lateral__bloque">
-            <h2 class="panel-lateral__titulo">Filtrar</h2>
+            <div class="panel-lateral__bloque">
+              <h2 class="panel-lateral__titulo">Categorías</h2>
+              <!-- la categoría que se está viendo lleva la clase activo y
+                   aria-current para el lector de pantalla -->
+              <ul class="lista-categorias">
+                <li><a href="catalogo.php"<?php if ($idCategoria === "") { ?> class="activo" aria-current="true"<?php } ?>>Todas</a></li>
+<?php foreach ($categorias as $categoria) { ?>
+                <li><a href="catalogo.php?categoria=<?= e(urlencode($categoria["idCategoria"])) ?>"<?php if ($categoria["idCategoria"] === $idCategoria) { ?> class="activo" aria-current="true"<?php } ?>><?= e($categoria["nombre"]) ?></a></li>
+<?php } ?>
+              </ul>
+            </div>
+
+            <!-- todos los filtros son un solo formulario get. el buscador de
+                 la cabecera se une a este formulario con el atributo form,
+                 así filtrar no borra lo que el vecino buscó -->
+            <div class="panel-lateral__bloque">
+              <h2 class="panel-lateral__titulo">Filtrar</h2>
             <form id="filtro-catalogo" action="catalogo.php" method="get" novalidate>
-              <div class="campo">
-                <label for="filtro-q">Buscar</label>
-                <input type="search" id="filtro-q" name="q" value="<?= e($texto) ?>" placeholder="Ej. torta">
-              </div>
               <div class="campo">
                 <label for="filtro-categoria">Categoría</label>
                 <select id="filtro-categoria" name="categoria">
@@ -151,8 +153,9 @@ abrirPagina("Catálogo", "Productos que venden los vecinos del condominio Las Pa
                 </select>
               </div>
               <button class="boton boton--linea boton--full boton--sm" type="submit">Aplicar filtros</button>
+              <a class="filtros-catalogo__limpiar" href="catalogo.php">Limpiar filtros y búsqueda</a>
             </form>
-          </div>
+            </div>
           </details>
         </aside>
 
