@@ -1,0 +1,3 @@
+# apache no conoce la extensión .webmanifest y sin este tipo el navegador
+# no ofrece instalar la aplicación en el celular
+AddType application/manifest+json .webmanifest
