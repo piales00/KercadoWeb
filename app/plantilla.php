@@ -10,17 +10,30 @@
 require_once __DIR__ . "/funciones.php";
 require_once __DIR__ . "/almacen.php";
 
-// devuelve la clase y el aria-current del enlace del menú si es la página
-// donde está el vecino, producto cuenta como catálogo y publicar como
-// panel porque se llega desde ahí
-function marcaDelMenu(string $enlace, string $paginaActual): string
+// aquí guardamos en qué página estamos cuando abrirPagina() pinta la
+// cabecera, así cerrarPagina() puede marcar el mismo destino en la barra
+// de abajo del celular sin que cada página se lo tenga que pasar de nuevo
+$paginaDeLaBarra = "";
+
+// producto cuenta como catálogo y publicar como panel, porque se llega
+// desde ahí, lo usan el menú de arriba y la barra de abajo
+function paginaDelMenu(string $paginaActual): string
 {
     if ($paginaActual === "producto") {
-        $paginaActual = "catalogo";
+        return "catalogo";
     }
     if ($paginaActual === "publicar") {
-        $paginaActual = "panel";
+        return "panel";
     }
+
+    return $paginaActual;
+}
+
+// devuelve la clase y el aria-current del enlace del menú si es la página
+// donde está el vecino
+function marcaDelMenu(string $enlace, string $paginaActual): string
+{
+    $paginaActual = paginaDelMenu($paginaActual);
 
     if ($enlace === $paginaActual) {
         return 'class="menu__enlace menu__enlace--activo" aria-current="page"';
@@ -29,8 +42,25 @@ function marcaDelMenu(string $enlace, string $paginaActual): string
     return 'class="menu__enlace"';
 }
 
+// lo mismo pero para los destinos de la barra de abajo del celular, el
+// destino donde está el vecino queda pintado y con aria-current
+function marcaDeLaBarra(string $enlace, string $paginaActual): string
+{
+    $paginaActual = paginaDelMenu($paginaActual);
+
+    if ($enlace === $paginaActual) {
+        return 'class="barra-movil__enlace barra-movil__enlace--activo" aria-current="page"';
+    }
+
+    return 'class="barra-movil__enlace"';
+}
+
 function abrirPagina(string $titulo, string $descripcion, string $paginaActual): void
 {
+    // guardamos la página para que cerrarPagina() marque la barra de abajo
+    global $paginaDeLaBarra;
+    $paginaDeLaBarra = $paginaActual;
+
     $residente = sesionActual();
     $cantidad = cantidadEnCarrito();
     $buscado = textoGet("q");
@@ -54,6 +84,19 @@ function abrirPagina(string $titulo, string $descripcion, string $paginaActual):
 
   <!-- enlazamos la misma hoja de estilos que usan todas las páginas -->
   <link rel="stylesheet" href="css/estilo.css">
+
+  <!-- este archivo le cuenta al celular cómo se llama kercado y qué ícono
+       usar, con él se puede instalar el sitio en la pantalla de inicio y
+       abrirlo como si fuera una app -->
+  <link rel="manifest" href="manifest.webmanifest">
+
+  <!-- pinta de verde la barra de arriba del celular, así combina con la
+       cabecera y no se ve el corte blanco -->
+  <meta name="theme-color" content="#14603C">
+
+  <!-- el mismo ícono sirve de favicon en la pestaña del navegador -->
+  <link rel="icon" href="assets/img/icono-192.png" sizes="192x192" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/icono-192.png">
 </head>
 
 <body>
@@ -157,6 +200,12 @@ function cerrarPagina(string $scriptDePagina = ""): void
     // muestran una sola vez
     $avisos = $_SESSION["avisos"] ?? [];
     unset($_SESSION["avisos"]);
+
+    // la barra de abajo necesita saber en qué página estamos, si la cuenta
+    // es de la administración y cuántos productos hay en el carrito
+    global $paginaDeLaBarra;
+    $residente = sesionActual();
+    $cantidad = cantidadEnCarrito();
 ?>
   </main>
 
@@ -252,6 +301,53 @@ function cerrarPagina(string $scriptDePagina = ""): void
   </footer>
 
 
+  <!-- esta es la barra de abajo, solo se ve en el celular y deja a un dedo
+       de distancia lo que más se usa, profesor, son los mismos enlaces del
+       menú de arriba pero con su dibujo, y el destino donde está el vecino
+       queda pintado igual que en el menú -->
+  <nav class="barra-movil" aria-label="Navegación rápida">
+    <ul class="barra-movil__lista">
+      <li>
+        <a <?= marcaDeLaBarra("inicio", $paginaDeLaBarra) ?> href="index.php">
+          <svg class="barra-movil__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 3 2 11h3v9h5v-6h4v6h5v-9h3z"/></svg>
+          <span class="barra-movil__texto">Inicio</span>
+        </a>
+      </li>
+      <li>
+        <a <?= marcaDeLaBarra("catalogo", $paginaDeLaBarra) ?> href="catalogo.php">
+          <svg class="barra-movil__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 3h8v8H3zm10 0h8v8h-8zM3 13h8v8H3zm10 0h8v8h-8z"/></svg>
+          <span class="barra-movil__texto">Catálogo</span>
+        </a>
+      </li>
+      <li>
+        <!-- el globito con la cantidad va encima del dibujo del carrito, y
+             php no lo pinta cuando el carrito está vacío -->
+        <a <?= marcaDeLaBarra("carrito", $paginaDeLaBarra) ?> href="carrito.php">
+          <span class="barra-movil__dibujo">
+            <svg class="barra-movil__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M2 3h3.2l.7 2H21l-2.6 8H7.6L4.6 5H2zm6.5 13a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm8 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4z"/></svg>
+            <span class="contador contador--barra"<?= $cantidad === 0 ? " hidden" : "" ?>><?= $cantidad ?></span>
+          </span>
+          <span class="barra-movil__texto">Carrito</span>
+        </a>
+      </li>
+      <li>
+        <a <?= marcaDeLaBarra("panel", $paginaDeLaBarra) ?> href="panel.php">
+          <svg class="barra-movil__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5z"/></svg>
+          <span class="barra-movil__texto">Mi panel</span>
+        </a>
+      </li>
+<?php if (esAdmin($residente)) { ?>
+      <li>
+        <a <?= marcaDeLaBarra("admin", $paginaDeLaBarra) ?> href="admin.php">
+          <svg class="barra-movil__icono" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 2 4 5v6c0 5 3.4 9.1 8 11 4.6-1.9 8-6 8-11V5z"/></svg>
+          <span class="barra-movil__texto">Admin</span>
+        </a>
+      </li>
+<?php } ?>
+    </ul>
+  </nav>
+
+
   <!-- el diálogo que pregunta antes de hacer algo que no se puede deshacer,
        como dar de baja una publicación o vaciar el carrito, javascript le
        cambia el título y el texto según lo que se esté confirmando -->
@@ -276,8 +372,9 @@ function cerrarPagina(string $scriptDePagina = ""): void
   </div>
 
   <!-- el chat de ayuda, el botón flotante abre un panel con preguntas
-       frecuentes y un campo para escribir, javascript busca palabras clave
-       en lo que se escribe y responde, no usa ningún servicio externo -->
+       frecuentes y un campo para escribir, lo que escribe el vecino se lo
+       mandamos a chat.php y desde ahí el servidor le pregunta al asistente,
+       si no hay respuesta el navegador contesta buscando palabras clave -->
   <div class="chat">
     <button class="chat__boton" type="button" id="chat-boton"
             aria-expanded="false" aria-controls="chat-panel">
@@ -306,6 +403,7 @@ function cerrarPagina(string $scriptDePagina = ""): void
       </div>
 
       <form class="chat__formulario" id="chat-formulario">
+        <?= campoCsrf() ?>
         <label class="solo-lectores" for="chat-campo">Escribe tu pregunta</label>
         <input class="chat__campo" type="text" id="chat-campo" maxlength="200"
                placeholder="Escribe tu pregunta..." autocomplete="off">

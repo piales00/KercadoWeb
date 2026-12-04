@@ -1708,49 +1708,51 @@ dialog.confirmacion::backdrop {
     --txt-xl:  1.45rem;
   }
 
-  /* en el celular la cabecera ocupa varias filas, por eso ya no baja con
-     el scroll, taparía media pantalla */
+  /* en el celular la cabecera entra en una sola fila, así que la dejamos
+     pegada arriba, ocupa poco y siempre está el buscador a la mano */
   .encabezado {
-    position: static;
+    position: sticky;
+    top: 0;
   }
   html {
-    scroll-padding-top: var(--sp-2);
+    scroll-padding-top: 4.5rem;
   }
 
-  /* arriba quedan el logo y el botón del menú, debajo el buscador a todo
-     el ancho y al final el carrito con la cuenta */
+  /* en la fila quedan el logo a la izquierda, el buscador en el medio y la
+     cuenta a la derecha, sin que nada baje a otra línea */
   .encabezado__fila {
-    gap: var(--sp-2);
+    gap: var(--sp-1);
+    flex-wrap: nowrap;
+    padding-block: var(--sp-1);
   }
-  .encabezado__fila > .logo {
-    margin-right: auto;             /* empuja el botón del menú a la derecha */
+  .logo {
+    font-size: var(--txt-md);
   }
-  .menu-boton {
-    display: inline-flex;
+  /* el nombre del condominio se entiende por el contexto y en el celular
+     haría la cabecera el doble de alta */
+  .logo__bajada {
+    display: none;
   }
   .buscador {
-    flex: 1 1 100%;
+    flex: 1 1 auto;
     max-width: none;
   }
   .encabezado__acciones {
-    flex: 1 1 100%;
-    justify-content: space-between;
-    margin-left: 0;
+    gap: var(--sp-1);
   }
-
-  /* el menú está cerrado hasta que se toca el botón, y sus enlaces van
-     uno debajo del otro */
-  .menu {
+  /* el carrito ya está abajo en la barra, aquí ocuparía lugar de más */
+  .encabezado__carrito {
     display: none;
   }
-  .menu--abierto {
-    display: block;
-    animation: aparecer var(--duracion) var(--curva);
+  .cuenta__saludo {
+    display: none;                  /* el nombre del vecino sale en su panel */
   }
-  .menu__lista {
-    flex-direction: column;
-    gap: 0;
-    padding-block: var(--sp-1);
+
+  /* abajo está la barra con los destinos, así que el botón de las rayitas
+     y el menú horizontal se guardan, siguen siendo los de la computadora */
+  .menu-boton,
+  .menu {
+    display: none;
   }
 
   /* en la línea del carrito la foto y el nombre van arriba, y abajo la
@@ -1983,6 +1985,7 @@ dialog.confirmacion::backdrop {
 
 /* las preguntas frecuentes son botones chicos que se acomodan en filas */
 .chat__preguntas {
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   gap: var(--sp-1);
@@ -2001,6 +2004,15 @@ dialog.confirmacion::backdrop {
   transition: background-color var(--duracion) var(--curva),
               color var(--duracion) var(--curva);
 }
+/* mientras esperamos la respuesta del servidor el campo y los botones del
+   chat se ven apagados, así se entiende que hay que esperar un momento */
+.chat__pregunta:disabled,
+.chat__campo:disabled,
+.chat__formulario .boton:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
 .chat__pregunta:hover {
   background-color: var(--verde);
   color: var(--crema);
@@ -2009,6 +2021,10 @@ dialog.confirmacion::backdrop {
   display: flex;
   gap: var(--sp-1);
   padding: var(--sp-1) var(--sp-2) var(--sp-2);
+  /* el panel es una grilla y sus celdas por defecto no se achican más que
+     su contenido, por eso en pantallas angostas el botón Enviar se salía
+     del panel, con esto la fila sí cede */
+  min-width: 0;
 }
 .chat__campo {
   flex: 1;
@@ -2020,15 +2036,37 @@ dialog.confirmacion::backdrop {
   font-size: var(--txt-sm);
 }
 
-/* en el celular el botón se pega más a la esquina para tapar menos, y el
-   panel ocupa casi todo el ancho para que se lea bien */
+/* en el celular el chat deja de ser un globito y pasa a ser una hoja
+   anclada a la pantalla: se estira de borde a borde con left y right en
+   vez de 100vw, porque 100vw cuenta también la barra de desplazamiento y
+   el panel terminaba más ancho que lo que se ve, con el botón Enviar
+   cortado */
 @media (max-width: 620px) {
   .chat {
     left: var(--sp-1);
     bottom: var(--sp-1);
   }
+
   .chat__panel {
-    width: calc(100vw - var(--sp-2));
+    position: fixed;
+    left: var(--sp-1);
+    right: var(--sp-1);
+    width: auto;
+    /* queda encima del botón de Ayuda, que a su vez está encima de la
+       barra de navegación de abajo */
+    bottom: calc(3.5rem + 66px + env(safe-area-inset-bottom));
+    max-height: 62vh;
+    max-height: 62dvh;
+  }
+
+  /* los mensajes son lo que se estira, y nunca dejan al campo sin sitio */
+  .chat__mensajes {
+    min-height: 6rem;
+  }
+
+  /* el botón Enviar no se encoge: el que cede ancho es el campo */
+  .chat__formulario .boton {
+    flex-shrink: 0;
   }
 }
 
@@ -2069,4 +2107,201 @@ a.pestanas__boton {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1);
+}
+
+
+/* detalles del escritorio
+
+   cosas chiquitas que dejan el sitio más parejo, la tarjeta se levanta
+   igual cuando se llega a ella con el teclado y no solo con el mouse */
+
+.tarjeta:focus-within {
+  transform: translateY(-4px);
+  box-shadow: var(--sombra-media);
+  border-color: var(--naranja);
+}
+
+/* las pestañas y las categorías del catálogo también avisan cuando
+   reciben el foco, así el recorrido con tab se sigue sin perderse */
+.pestanas__boton:focus-visible {
+  color: var(--verde-oscuro);
+}
+.lista-categorias a:focus-visible {
+  background-color: var(--verde-claro);
+}
+
+
+/* la barra de abajo del celular
+
+   el profesor pidió que el sitio se sienta como una app, así que en el
+   celular los destinos que más se usan quedan fijos abajo, a un dedo de
+   distancia, en la computadora esta barra no se ve ni ocupa espacio y el
+   menú de arriba sigue siendo el de siempre */
+
+.barra-movil {
+  display: none;
+}
+
+@media (max-width: 620px) {
+
+  .barra-movil {
+    display: block;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 260;                   /* queda sobre el contenido y bajo los avisos */
+    background-color: var(--verde-oscuro);
+    border-top: 3px solid var(--naranja);
+    /* en los iphone la rayita de abajo se come la barra, con esto le
+       dejamos ese espacio libre */
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  /* los destinos se reparten el ancho en partes iguales */
+  .barra-movil__lista {
+    display: flex;
+    list-style: none;
+  }
+  .barra-movil__lista li {
+    flex: 1;
+  }
+
+  /* cada destino es un enlace alto, con el dibujo arriba y su palabra
+     debajo, los 52px son para que el dedo no falle */
+  .barra-movil__enlace {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.15rem;
+    min-height: 52px;
+    padding: 0.35rem 0.2rem;
+    color: var(--crema);
+    font-size: var(--txt-xs);
+    font-weight: 700;
+    text-align: center;
+    text-decoration: none;
+  }
+  .barra-movil__enlace:hover,
+  .barra-movil__enlace:focus {
+    text-decoration: none;
+    background-color: var(--verde);
+  }
+
+  /* el destino donde está el vecino se marca igual que en el menú de
+     arriba, con fondo más claro y el texto en naranja */
+  .barra-movil__enlace--activo {
+    background-color: var(--verde);
+    color: var(--naranja-claro);
+  }
+
+  .barra-movil__icono {
+    display: block;
+    width: 22px;
+    height: 22px;
+    fill: currentColor;             /* el dibujo toma el color del texto */
+  }
+  .barra-movil__texto {
+    line-height: 1.1;
+  }
+
+  /* el globito con la cantidad se pega a la esquina del carrito, por eso
+     el dibujo lleva position relative */
+  .barra-movil__dibujo {
+    display: block;
+    position: relative;
+  }
+  .contador--barra {
+    position: absolute;
+    top: -4px;
+    left: 12px;
+    min-width: 1.2rem;
+    height: 1.2rem;
+    background-color: var(--naranja);
+    color: var(--blanco);
+  }
+
+  /* el contenido y el pie terminan encima de la barra, si no la barra
+     taparía la última línea de la página */
+  body {
+    padding-bottom: calc(60px + env(safe-area-inset-bottom));
+  }
+
+  /* el botón de ayuda y los avisos también suben, estaban justo donde
+     ahora va la barra */
+  .chat {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+  .avisos {
+    bottom: calc(66px + env(safe-area-inset-bottom));
+  }
+
+  /* todo lo que se toca mide al menos 44px de alto, es lo que ocupa un
+     dedo en la pantalla */
+  .boton,
+  .pestanas__boton,
+  .selector-cantidad__boton,
+  .buscador__boton {
+    min-height: 44px;
+  }
+
+  /* los campos van de 16px para arriba porque con una letra más chica
+     safari hace zoom al tocarlos y descoloca la página */
+  .campo input,
+  .campo select,
+  .campo textarea,
+  .buscador__campo,
+  .chat__campo,
+  .tabla__control,
+  .selector-cantidad__numero {
+    font-size: 1rem;
+  }
+
+  /* las tablas se deslizan dentro de su caja, así la página entera nunca
+     se va de lado */
+  .tabla-scroll {
+    max-width: 100%;
+  }
+}
+
+/* al imprimir la barra tampoco sirve */
+@media print {
+  .barra-movil {
+    display: none;
+  }
+}
+
+/* los filtros del catálogo se pliegan solo en el celular, en escritorio el
+   details se queda siempre abierto y el triángulo no se ve, así la columna
+   de la izquierda es la de siempre */
+.panel-lateral__resumen {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  .panel-lateral__plegable {
+    border: 2px solid var(--verde-claro);
+    border-radius: 12px;
+    background: var(--blanco);
+  }
+
+  .panel-lateral__resumen {
+    display: block;
+    cursor: pointer;
+    padding: 0.9rem 1rem;
+    min-height: 44px;
+    font-family: var(--fuente-titulos);
+    font-weight: 700;
+    color: var(--verde);
+  }
+
+  .panel-lateral__plegable[open] .panel-lateral__resumen {
+    border-bottom: 2px solid var(--verde-claro);
+    margin-bottom: 0.5rem;
+  }
+
+  .panel-lateral__plegable:not([open]) {
+    margin-bottom: var(--sp-2);
+  }
 }

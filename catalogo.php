@@ -95,7 +95,12 @@ abrirPagina("Catálogo", "Productos que venden los vecinos del condominio Las Pa
          izquierda, y los productos a la derecha -->
     <div class="seccion">
       <div class="contenedor layout-catalogo">
+        <!-- en el celular los filtros vienen plegados dentro de un details,
+             así lo primero que se ve son los productos y no media pantalla
+             de filtros, en escritorio el css lo deja siempre abierto -->
         <aside class="panel-lateral" aria-label="Categorías y filtros">
+          <details class="panel-lateral__plegable">
+            <summary class="panel-lateral__resumen">Categorías y filtros</summary>
           <div class="panel-lateral__bloque">
             <h2 class="panel-lateral__titulo">Categorías</h2>
             <!-- la categoría que se está viendo lleva la clase activo y
@@ -148,6 +153,7 @@ abrirPagina("Catálogo", "Productos que venden los vecinos del condominio Las Pa
               <button class="boton boton--linea boton--full boton--sm" type="submit">Aplicar filtros</button>
             </form>
           </div>
+          </details>
         </aside>
 
         <div>

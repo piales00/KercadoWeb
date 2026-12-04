@@ -208,8 +208,10 @@ function quitarAvisosDelServidor() {
 
 /* el chat de ayuda
 
-   no es una persona ni usa internet, busca palabras clave en la pregunta
-   y contesta con lo que dice el reglamento de kercado */
+   la pregunta se la mandamos a chat.php, que es el que habla con gemini desde
+   el servidor, así la clave de la api nunca llega al navegador. si el servidor
+   no contesta usamos responderPregunta(), que busca palabras clave y responde
+   con lo que dice el reglamento de kercado, igual que en el avance 2 */
 
 function responderPregunta(pregunta) {
   let texto = pregunta.toLowerCase();
@@ -245,11 +247,77 @@ function agregarMensajeChat(texto, quien) {
   burbuja.textContent = texto;
   mensajes.appendChild(burbuja);
   mensajes.scrollTop = mensajes.scrollHeight;
+
+  /* devolvemos la burbuja para poder cambiarle el texto después, que es lo
+     que hacemos con la de escribiendo cuando llega la respuesta */
+  return burbuja;
 }
 
+/* mientras esperamos al servidor apagamos el campo, el botón de enviar y las
+   preguntas frecuentes, así el vecino no manda dos preguntas a la vez */
+function bloquearChat(bloquear) {
+  let formulario = document.getElementById("chat-formulario");
+  let preguntas = document.querySelectorAll(".chat__pregunta");
+  let campos = formulario.querySelectorAll("input, button");
+  let i;
+
+  for (i = 0; i < campos.length; i++) {
+    campos[i].disabled = bloquear;
+  }
+  for (i = 0; i < preguntas.length; i++) {
+    preguntas[i].disabled = bloquear;
+  }
+}
+
+/* el token que protege el formulario sale del campo escondido que puso php,
+   si por algo no está devolvemos texto vacío y el servidor nos rechazará */
+function tokenDelChat() {
+  let campo = document.querySelector("#chat-formulario input[name=\"csrf\"]");
+
+  if (campo === null) {
+    return "";
+  }
+
+  return campo.value;
+}
+
+/* pinta la pregunta del vecino, deja una burbuja de escribiendo y le pide la
+   respuesta a chat.php, cuando llega le cambia el texto a esa misma burbuja */
 function preguntarAlChat(pregunta) {
+  let esperando;
+  let datos = new URLSearchParams();
+
   agregarMensajeChat(pregunta, "vecino");
-  agregarMensajeChat(responderPregunta(pregunta), "asistente");
+  esperando = agregarMensajeChat("escribiendo…", "asistente");
+  bloquearChat(true);
+
+  datos.append("csrf", tokenDelChat());
+  datos.append("pregunta", pregunta);
+
+  fetch("chat.php", {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded; charset=UTF-8" },
+    body: datos.toString()
+  }).then(function (respuesta) {
+    if (!respuesta.ok) {
+      throw new Error("el servidor no pudo responder");
+    }
+    return respuesta.json();
+  }).then(function (datosRecibidos) {
+    if (datosRecibidos.ok !== true || typeof datosRecibidos.texto !== "string") {
+      throw new Error("la respuesta llegó incompleta");
+    }
+    esperando.textContent = datosRecibidos.texto;
+  }).catch(function () {
+    /* si no hay internet o el servidor falla contestamos con las palabras
+       clave, que están aquí mismo en el navegador y siempre funcionan */
+    esperando.textContent = responderPregunta(pregunta);
+  }).then(function () {
+    let mensajes = document.getElementById("chat-mensajes");
+
+    bloquearChat(false);
+    mensajes.scrollTop = mensajes.scrollHeight;
+  });
 }
 
 function cambiarChat(abrir) {
@@ -296,8 +364,10 @@ function conectarChat() {
     if (pregunta === "") {
       return;
     }
-    preguntarAlChat(pregunta);
+    /* vaciamos el campo antes de preguntar porque preguntarAlChat lo apaga
+       mientras espera la respuesta del servidor */
     campo.value = "";
+    preguntarAlChat(pregunta);
   });
 
   /* con escape se cierra y el foco vuelve al botón, igual que el menú */
