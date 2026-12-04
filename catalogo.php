@@ -96,28 +96,9 @@ abrirPagina("Catálogo", "Productos que venden los vecinos del condominio Las Pa
     <div class="seccion">
       <div class="contenedor layout-catalogo">
         <aside class="panel-lateral" aria-label="Categorías y filtros">
-          <div class="panel-lateral__bloque">
-            <h2 class="panel-lateral__titulo">Categorías</h2>
-            <!-- la categoría que se está viendo lleva la clase activo y
-                 aria-current para el lector de pantalla -->
-            <ul class="lista-categorias">
-              <li><a href="catalogo.php"<?php if ($idCategoria === "") { ?> class="activo" aria-current="true"<?php } ?>>Todas</a></li>
-<?php foreach ($categorias as $categoria) { ?>
-              <li><a href="catalogo.php?categoria=<?= e(urlencode($categoria["idCategoria"])) ?>"<?php if ($categoria["idCategoria"] === $idCategoria) { ?> class="activo" aria-current="true"<?php } ?>><?= e($categoria["nombre"]) ?></a></li>
-<?php } ?>
-            </ul>
-          </div>
-
-          <!-- todos los filtros son un solo formulario get, sin javascript se
-               aplican con el botón, y catalogo.js lo envía solo al cambiar
-               la categoría o el orden -->
-          <div class="panel-lateral__bloque">
-            <h2 class="panel-lateral__titulo">Filtrar</h2>
+          <details class="filtros-catalogo"<?= $errores ? " open" : "" ?>>
+            <summary>Filtros<?= ($idCategoria !== "" || $textoMin !== "" || $textoMax !== "" || $orden !== "recientes") ? " activos" : "" ?></summary>
             <form id="filtro-catalogo" action="catalogo.php" method="get" novalidate>
-              <div class="campo">
-                <label for="filtro-q">Buscar</label>
-                <input type="search" id="filtro-q" name="q" value="<?= e($texto) ?>" placeholder="Ej. torta">
-              </div>
               <div class="campo">
                 <label for="filtro-categoria">Categoría</label>
                 <select id="filtro-categoria" name="categoria">
@@ -146,8 +127,9 @@ abrirPagina("Catálogo", "Productos que venden los vecinos del condominio Las Pa
                 </select>
               </div>
               <button class="boton boton--linea boton--full boton--sm" type="submit">Aplicar filtros</button>
+              <a href="catalogo.php">Limpiar filtros y búsqueda</a>
             </form>
-          </div>
+          </details>
         </aside>
 
         <div>

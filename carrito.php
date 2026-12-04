@@ -130,10 +130,6 @@ abrirPagina("Mi carrito", "Los productos que elegiste en Kercado, agrupados por 
 
           <aside class="carrito__resumen" aria-label="Resumen del pedido">
             <h2>Resumen</h2>
-            <p class="carrito__total">
-              <span>Total</span>
-              <span class="carrito__monto"><?= e(formatearPrecio($total)) ?></span>
-            </p>
 
             <!-- kercado no cobra, solo deja anotado cómo van a pagarle al
                  vecino cuando reciban el producto -->
@@ -151,6 +147,10 @@ abrirPagina("Mi carrito", "Los productos que elegiste en Kercado, agrupados por 
                 <small class="campo__error" id="e-metodo"></small>
                 <small class="campo__ayuda" id="a-metodo">Kercado no cobra nada, solo registra tu pedido y el método que acuerdas con cada vecino, el pago se lo haces a él cuando te entregue.</small>
               </div>
+              <p class="carrito__total">
+                <span>Total</span>
+                <span class="carrito__monto"><?= e(formatearPrecio($total)) ?></span>
+              </p>
               <button class="boton boton--full" type="submit">Confirmar pedido</button>
             </form>
 

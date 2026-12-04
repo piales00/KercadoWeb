@@ -96,17 +96,14 @@ abrirPagina($publicacion["titulo"], $publicacion["descripcion"], "producto");
             <h1 class="ficha__titulo"><?= e($publicacion["titulo"]) ?></h1>
             <p class="ficha__precio"><?= e(formatearPrecio($publicacion["precio"])) ?></p>
             <p class="ficha__descripcion"><?= e($publicacion["descripcion"]) ?></p>
-
-            <!-- th con scope="row" porque cada fila tiene su propio encabezado -->
-            <h2 class="mt-3">Ficha del producto</h2>
             <div class="tabla-scroll mb-3">
               <table class="tabla tabla--ficha">
                 <caption>Información de la publicación</caption>
                 <tbody>
                   <tr><th scope="row">Stock disponible</th><td><?= e($stock) ?> unidades</td></tr>
+                  <tr><th scope="row">Vendido por</th><td><?= e(nombreCompleto($publicacion["vendedor"])) ?> (<?= e(textoUnidad($publicacion["vendedor"])) ?>)</td></tr>
                   <tr><th scope="row">Horario de atención</th><td><?= e($publicacion["horario"]) ?></td></tr>
                   <tr><th scope="row">Categoría</th><td><?= e($publicacion["nombreCategoria"] ?? "Sin categoría") ?></td></tr>
-                  <tr><th scope="row">Vendido por</th><td><?= e(nombreCompleto($publicacion["vendedor"])) ?> (<?= e(textoUnidad($publicacion["vendedor"])) ?>)</td></tr>
                 </tbody>
               </table>
             </div>
@@ -128,10 +125,13 @@ abrirPagina($publicacion["titulo"], $publicacion["descripcion"], "producto");
               <?= campoCsrf() ?>
               <input type="hidden" name="accion" value="agregar">
               <input type="hidden" name="idPublicacion" value="<?= e($publicacion["idPublicacion"]) ?>">
-              <div class="selector-cantidad mb-3">
-                <button class="selector-cantidad__boton" type="button" id="btn-menos" aria-label="Quitar una unidad">−</button>
-                <input class="selector-cantidad__numero" type="number" id="input-cantidad" name="cantidad" value="1" min="1" max="<?= e($stock) ?>" aria-label="Cantidad">
-                <button class="selector-cantidad__boton" type="button" id="btn-mas" aria-label="Agregar una unidad">+</button>
+              <div>
+                <label class="ficha__cantidad" for="input-cantidad">Cantidad</label>
+                <div class="selector-cantidad">
+                  <button class="selector-cantidad__boton" type="button" id="btn-menos" aria-label="Quitar una unidad">−</button>
+                  <input class="selector-cantidad__numero" type="number" id="input-cantidad" name="cantidad" value="1" min="1" max="<?= e($stock) ?>">
+                  <button class="selector-cantidad__boton" type="button" id="btn-mas" aria-label="Agregar una unidad">+</button>
+                </div>
               </div>
               <div class="ficha__acciones">
                 <button class="boton boton--lg" type="submit">Agregar al carrito</button>

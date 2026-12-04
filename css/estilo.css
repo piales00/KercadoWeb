@@ -771,6 +771,24 @@ p {
   top: 90px;
 }
 
+.filtros-catalogo summary {
+  min-height: 48px;
+  align-content: center;
+  padding-inline: 0.75rem;
+  color: var(--verde);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.filtros-catalogo form {
+  padding: 0.75rem;
+}
+
+.panel-lateral:has(.filtros-catalogo) {
+  padding: 0;
+  align-self: start;
+}
+
 .panel-lateral__titulo {
   font-size: var(--txt-sm);
   text-transform: uppercase;
@@ -920,6 +938,98 @@ p {
 .tabla tbody tr.tabla__detalle:hover {
   background-color: var(--crema);
 }
+.compras-tarjetas {
+  display: none;
+}
+
+@media (max-width: 620px) {
+  .compras-tabla {
+    display: none;
+  }
+
+  .compras-tarjetas {
+    display: grid;
+    gap: var(--sp-3);
+  }
+
+  .compra-tarjeta {
+    background-color: var(--blanco);
+    border: var(--borde);
+    border-radius: var(--radio-md);
+    box-shadow: var(--sombra-suave);
+    overflow-wrap: anywhere;
+  }
+
+  .compra-tarjeta__encabezado {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding: 0.875rem 1rem;
+    background-color: var(--verde-claro);
+    border-radius: var(--radio-md) var(--radio-md) 0 0;
+  }
+
+  .compra-tarjeta__encabezado h3 {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  .compra-tarjeta__encabezado .estado {
+    font-size: 0.875rem;
+  }
+
+  .compra-tarjeta__datos {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem 1rem;
+    margin: 0;
+    padding: 1rem;
+  }
+
+  .compra-tarjeta__datos dt,
+  .compra-tarjeta__monto {
+    font-weight: 700;
+  }
+
+  .compra-tarjeta__datos dd {
+    margin: 0;
+  }
+
+  .compra-tarjeta__dato-ancho {
+    grid-column: 1 / -1;
+  }
+
+  .compra-tarjeta__detalle {
+    padding: 0 1rem 1rem;
+  }
+
+  .compra-tarjeta__detalle summary {
+    min-height: 48px;
+    align-content: center;
+    padding-inline: 0.75rem;
+    color: var(--verde-oscuro);
+    border: 1px solid currentColor;
+    border-radius: var(--radio-sm);
+    font-weight: 700;
+    cursor: pointer;
+  }
+
+  .compra-tarjeta__ocultar,
+  .compra-tarjeta__detalle[open] .compra-tarjeta__ver {
+    display: none;
+  }
+
+  .compra-tarjeta__detalle[open] .compra-tarjeta__ocultar {
+    display: inline;
+  }
+
+  .compra-tarjeta__contenido {
+    padding-top: 0.75rem;
+  }
+}
+
 .detalle-pedido {
   list-style: none;
   margin-bottom: var(--sp-1);
@@ -1203,6 +1313,30 @@ p {
   gap: var(--sp-4);
   align-items: start;
 }
+#form-agregar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.ficha__cantidad {
+  display: block;
+  margin-bottom: 0.25rem;
+}
+
+@media (max-width: 620px) {
+  #form-agregar .selector-cantidad__boton {
+    width: 48px;
+    height: 48px;
+  }
+
+  #form-agregar .boton {
+    min-height: 48px;
+  }
+}
+
 .ficha__precio {
   font-family: var(--fuente-titulos);
   font-size: var(--txt-xl);
@@ -1699,6 +1833,8 @@ dialog.confirmacion::backdrop {
   }
 }
 
+.menu__lista .menu__cuenta-movil { display: none; }
+
 /* en celular */
 @media (max-width: 620px) {
 
@@ -1717,26 +1853,28 @@ dialog.confirmacion::backdrop {
     scroll-padding-top: var(--sp-2);
   }
 
-  /* arriba quedan el logo y el botón del menú, debajo el buscador a todo
-     el ancho y al final el carrito con la cuenta */
   .encabezado__fila {
-    gap: var(--sp-2);
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    grid-template-areas: "logo menu carrito" "buscar buscar buscar";
+    gap: 0.375rem;
+    padding-block: 0.375rem;
   }
-  .encabezado__fila > .logo {
-    margin-right: auto;             /* empuja el botón del menú a la derecha */
-  }
+  .encabezado__fila > .logo { grid-area: logo; }
+  .logo__bajada { display: none; }
   .menu-boton {
+    grid-area: menu;
     display: inline-flex;
+    min-height: 48px;
   }
-  .buscador {
-    flex: 1 1 100%;
-    max-width: none;
-  }
-  .encabezado__acciones {
-    flex: 1 1 100%;
-    justify-content: space-between;
-    margin-left: 0;
-  }
+  .encabezado__acciones { grid-area: carrito; margin: 0; }
+  .encabezado__carrito { min-height: 48px; display: inline-flex; align-items: center; }
+  .menu__registro, .encabezado__acciones .cuenta { display: none; }
+  .menu__lista .menu__cuenta-movil { display: block; }
+  .menu__cuenta-movil form { padding: 0.5rem; }
+  .menu__cuenta-movil button { min-height: 48px; }
+  .buscador { grid-area: buscar; max-width: none; min-height: 48px; }
+  .buscador__campo { min-width: 0; }
 
   /* el menú está cerrado hasta que se toca el botón, y sus enlaces van
      uno debajo del otro */
@@ -1760,6 +1898,19 @@ dialog.confirmacion::backdrop {
     grid-template-areas:
       "imagen datos quitar"
       "cantidad cantidad subtotal";
+  }
+
+  .linea-carrito__cantidad {
+    justify-self: start;
+  }
+
+  .linea-carrito__cantidad .selector-cantidad__boton {
+    flex: 0 0 48px;
+    height: 48px;
+  }
+
+  .linea-carrito__cantidad .selector-cantidad__numero {
+    width: 2.75rem;
   }
 
   /* las pestañas se reparten el ancho para que sea fácil tocarlas */
@@ -2069,4 +2220,10 @@ a.pestanas__boton {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--sp-1);
+}
+
+@media (max-width: 620px) {
+  #grilla-catalogo .tarjeta__figura {
+    aspect-ratio: 16 / 9;
+  }
 }
