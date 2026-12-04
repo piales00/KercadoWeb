@@ -771,19 +771,6 @@ p {
   top: 90px;
 }
 
-/* en escritorio los filtros no se pliegan: display contents saca la caja
-   del details y deja ver su contenido aunque esté cerrado, y el resumen
-   que sirve para abrirlo en el celular aquí no hace falta */
-@media (min-width: 621px) {
-  .filtros-catalogo {
-    display: contents;
-  }
-
-  .filtros-catalogo > summary {
-    display: none;
-  }
-}
-
 /* el enlace para dejar el catálogo como estaba, debajo del botón */
 .filtros-catalogo__limpiar {
   display: inline-block;
@@ -799,6 +786,10 @@ p {
   color: var(--verde);
   font-weight: 700;
   cursor: pointer;
+}
+
+.filtros-catalogo .panel-lateral__titulo {
+  padding-inline: 0.75rem;
 }
 
 .filtros-catalogo form {

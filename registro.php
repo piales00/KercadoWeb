@@ -231,6 +231,9 @@ abrirPagina("Ingresar o registrarse", "Ingresa a tu cuenta de Kercado o pide una
             <p><strong>Cuentas de prueba</strong> (la contraseña de todas es <code>Kercado2026</code>):</p>
             <p>Cuenta activa: <code>carmen.rojas@kercado.pe</code></p>
             <p>Cuenta pendiente: <code>sofia.mendoza@kercado.pe</code>, no puede entrar hasta que la administración la active.</p>
+<?php if (MODO_DESARROLLO && in_array($_SERVER["REMOTE_ADDR"] ?? "", ["127.0.0.1", "::1"], true)): ?>
+            <p>Cuenta de administración: <code>administracion@kercado.pe</code></p>
+<?php endif; ?>
           </div>
         </div>
       </section>

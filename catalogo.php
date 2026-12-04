@@ -95,13 +95,10 @@ abrirPagina("Catálogo", "Productos que venden los vecinos del condominio Las Pa
          izquierda, y los productos a la derecha -->
     <div class="seccion">
       <div class="contenedor layout-catalogo">
-        <!-- en el celular los filtros vienen plegados dentro de un details,
-             así lo primero que se ve son los productos y no media pantalla
-             de filtros, en escritorio el css lo deja siempre abierto -->
         <aside class="panel-lateral" aria-label="Categorías y filtros">
           <!-- en el celular los filtros vienen plegados dentro de un details,
                así lo primero que se ve son los productos y no media pantalla
-               de filtros, en escritorio el css lo deja siempre abierto. se
+               de filtros. se
                abre solo si hay errores o si el vecino ya venía filtrando -->
 <?php $hayFiltros = ($idCategoria !== "" || $textoMin !== "" || $textoMax !== "" || $orden !== "recientes" || $texto !== ""); ?>
           <details class="filtros-catalogo"<?= ($errores || $hayFiltros) ? " open" : "" ?>>
